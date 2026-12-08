@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen_tasks_md.py` 从 `docs/tasks.yaml` 生成，请勿手改。
 > 修改任务请编辑 `docs/tasks.yaml`，然后重新生成。
 
-共 103 项：✅ 已完成 14 · 🟡 部分完成 7 · ⬜ 未开始 82
+共 103 项：✅ 已完成 15 · 🟡 部分完成 7 · ⬜ 未开始 81
 
 规模：S ≤ 1 天 · M 2–4 天 · L ≥ 1 周
 
@@ -13,7 +13,7 @@
 |---|---|---:|---:|
 | M0 基础设施 | 仓库、CI、协作规范、私有回归测试框架就绪 | 9 | 7 |
 | M-a 获取与抽取 | 能把一篇论文可靠地变成带锚点的账本数据；抽取准确率有基准 | 21 | 6 |
-| M-b 单篇深审 | 对一篇论文端到端跑出 findings 与报告（api 与 agent-hosted 两种模式） | 34 | 1 |
+| M-b 单篇深审 | 对一篇论文端到端跑出 findings 与报告（api 与 agent-hosted 两种模式） | 34 | 2 |
 | M-c 溯源与跨文档 | 单跳溯源 + 手动指定论文集的跨文档指纹比对 + P 维度判定 | 15 | 0 |
 | M-d 扩展调查与界面 | 人工把关的作者/课题组扩展；本地 Web 界面 | 8 | 0 |
 | M-e 高级检测器 | 位图数字化、时间序列叠加、局部图片匹配、代码审查、物理对照 | 8 | 0 |
@@ -440,7 +440,7 @@ pdfplumber 的 curves/lines/rects 读矢量路径；坐标轴与刻度文字定�
 | ⬜ | [DET-09](#det-09) | dup.images_intra：同文图片查重 | S | EXT-08 | detector |
 | ⬜ | [DET-10](#det-10) | provenance.baseline_tagging | S | UND-02 | detector, provenance |
 | ⬜ | [DET-11](#det-11) | meta.publication_status | S | ACQ-03 | detector |
-| ⬜ | [DET-12](#det-12) | metric_domain 单位感知 | S | DET-00 | detector, good-first-issue |
+| ✅ | [DET-12](#det-12) | metric_domain 单位感知 | S | DET-00 | detector, good-first-issue |
 | ⬜ | [REV-01](#rev-01) | Proposer | M | LLM-01, LLM-03 | review, llm |
 | ⬜ | [REV-02](#rev-02) | Refuter（异族模型） | M | REV-01 | review, llm |
 | ⬜ | [REV-03](#rev-03) | Adjudicator：规则引擎 | M | — | review |
@@ -703,7 +703,7 @@ min ≤ mean ≤ max；标准差上界的一组不等式（样本/总体两种�
 
 ### DET-12
 
-**metric_domain 单位感知** （⬜ todo · 规模 S）
+**metric_domain 单位感知** （✅ done · 规模 S）
 
 比例与百分比自动换算；单位缺失时降级为提示。
 
