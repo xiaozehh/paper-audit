@@ -627,7 +627,7 @@ tasks:
     milestone: M-b
     size: S
     labels: [detector, good-first-issue]
-    status: todo
+    status: done
     deps: [DET-00]
     desc: "比例与百分比自动换算；单位缺失时降级为提示。"
     accept:
