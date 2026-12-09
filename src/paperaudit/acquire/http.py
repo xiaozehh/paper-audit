@@ -16,6 +16,7 @@ Only the standard library is used for HTTP.
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import os
@@ -139,9 +140,10 @@ class HttpClient:
         path = self._path(key_url)
         if self.mode != "refresh" and path.exists():
             rec = json.loads(path.read_text(encoding="utf-8"))
-            return Response(url=rec["url"], status=rec["status"],
-                            body=rec["body"].encode("utf-8"), fetched_at=rec["fetched_at"],
-                            from_cache=True)
+            body = (base64.b64decode(rec["body_b64"]) if "body_b64" in rec
+                    else rec["body"].encode("utf-8"))
+            return Response(url=rec["url"], status=rec["status"], body=body,
+                            fetched_at=rec["fetched_at"], from_cache=True)
         if self.mode == "offline":
             raise NotRecorded(key_url)
 
@@ -153,10 +155,12 @@ class HttpClient:
                         headers=headers)
         if status in (200, 404):   # 404 is a stable answer worth caching
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(json.dumps({"url": key_url, "status": status,
-                                        "fetched_at": resp.fetched_at,
-                                        "body": body.decode("utf-8", errors="replace")},
-                                       ensure_ascii=False), encoding="utf-8")
+            rec = {"url": key_url, "status": status, "fetched_at": resp.fetched_at}
+            try:
+                rec["body"] = body.decode("utf-8")
+            except UnicodeDecodeError:          # binary (PDF): keep it exact
+                rec["body_b64"] = base64.b64encode(body).decode("ascii")
+            path.write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")
         return resp
 
     def get_json(self, url: str, params: dict[str, str] | None = None) -> Any | None:
