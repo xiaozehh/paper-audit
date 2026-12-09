@@ -171,9 +171,9 @@ tasks:
     milestone: M-a
     size: M
     labels: [acquire]
-    status: todo
+    status: partial
     deps: [ACQ-01]
-    desc: "Unpaywall → arXiv → Europe PMC / PMC → 出版社 OA 页面；记录每个来源的结果或失败原因；绝不绕过付费墙。"
+    desc: "Unpaywall → arXiv → Europe PMC / PMC → 出版社 OA 页面；记录每个来源的结果或失败原因；绝不绕过付费墙。 已完成 v1：Unpaywall 最佳开放副本（需 PAPERAUDIT_MAILTO），二进制响应在缓存中原样保存。待做：arXiv、Europe PMC、出版社 OA 页面。"
     accept:
       - "每个文件记录 source_url、时间、sha256、access_status"
 
@@ -215,9 +215,9 @@ tasks:
     milestone: M-a
     size: S
     labels: [acquire, ui]
-    status: todo
+    status: done
     deps: [ACQ-02, ACQ-05]
-    desc: "列出缺失文件（是什么、为什么需要、优先级）；用户放入 inbox/ 后按 sha256 与首页身份匹配。"
+    desc: "列出缺失文件（是什么、为什么需要、优先级）；用户放入 inbox/ 后按 sha256 与首页身份匹配。 已完成：needs.md 列出缺失的被引论文（为什么需要、DOI、状态）；inbox 中的 PDF 按首页 DOI 或标题词匹配到参考文献；case.yaml 可用 main: 指定主论文。"
     accept:
       - "放入正确文件后重跑，needs.md 对应条目消失"
 
@@ -771,9 +771,9 @@ tasks:
     milestone: M-c
     size: M
     labels: [provenance]
-    status: todo
+    status: partial
     deps: [ACQ-01, EXT-02]
-    desc: "解析参考文献表，与 Crossref/OpenAlex 匹配；把基线数字的引用标记连到具体文献。"
+    desc: "解析参考文献表，与 Crossref/OpenAlex 匹配；把基线数字的引用标记连到具体文献。 已完成 v1：编号式参考文献表解析（条目、DOI、年份），引用标记 [3]、[2, 5]、[7–9]，表格行/列中的引用即“引用基线”。待做：作者-年份格式、Crossref 匹配校验、正文中“结果取自 [n]”。"
     accept:
       - "引用错配（引用号指向无关文献）被提示"
 
@@ -782,9 +782,9 @@ tasks:
     milestone: M-c
     size: L
     labels: [provenance]
-    status: todo
+    status: partial
     deps: [PRV-01, DET-10, ACQ-06]
-    desc: "获取原文表格（期刊版、学位论文、预印本均可）；单元格级匹配；结论：copied_disclosed / copied_undisclosed / copied_claimed_rerun / misassigned_rows / protocol_mismatch / independent。"
+    desc: "获取原文表格（期刊版、学位论文、预印本均可）；单元格级匹配；结论：copied_disclosed / copied_undisclosed / copied_claimed_rerun / misassigned_rows / protocol_mismatch / independent。 已完成 v1：在被引论文表格中按原始字符串查找基线数值：copied / misassigned_rows / partial / not_found，填 P 问题的 disclosed 与 identity_consistent；结果进入报告。待做：曲线基线、设置对齐、学位论文/预印本版本。"
     accept:
       - "合成的错行照抄被识别为 misassigned_rows"
 

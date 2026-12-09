@@ -56,6 +56,8 @@ class RunResult:
     figures: list[FigureCurves] = field(default_factory=list)
     understanding: Understanding = field(default_factory=Understanding)
     llm_labelled: int = 0
+    sha256: str = ""
+    layout: Any = None
     report: Path | None = None
 
     @property
@@ -108,7 +110,7 @@ def run_pdf(pdf: str | Path, out_dir: str | Path, doc_id: str | None = None,
         result = RunResult(doc_id=doc_id, pdf=pdf, out_dir=out, n_pages=len(layout.pages),
                            tables=tables, values=values, runs=runs, findings=findings,
                            layout_notes=layout_notes, figures=figures, understanding=u,
-                           llm_labelled=n_llm)
+                           llm_labelled=n_llm, sha256=doc.sha256, layout=layout)
 
         _write_ledger(out / "ledger.sqlite", doc_id, doc.sha256, pdf, tables, values,
                       curve_list)
@@ -123,10 +125,17 @@ def run_pdf(pdf: str | Path, out_dir: str | Path, doc_id: str | None = None,
             auditlog.append(out, r)
         if evidence:
             _write_evidence(doc, out, findings, dpi)
-        (out / "findings.json").write_text(
-            json.dumps([f.model_dump(mode="json") for f in findings], indent=1), "utf-8")
-        result.report = write_report(result, doc.sha256)
+        save_findings(result)
     return result
+
+
+def save_findings(result: RunResult) -> None:
+    """(Re)write findings.json and REPORT.md, e.g. after provenance findings were added."""
+    result.findings.sort(key=lambda f: (f.status not in OPEN_STATUSES,
+                                        SEVERITY_ORDER.get(f.severity, 9)))
+    (result.out_dir / "findings.json").write_text(
+        json.dumps([f.model_dump(mode="json") for f in result.findings], indent=1), "utf-8")
+    result.report = write_report(result, result.sha256)
 
 
 def _link_claims(findings: list[Finding], u: Understanding) -> None:
@@ -306,8 +315,12 @@ def write_report(res: RunResult, sha: str) -> Path:
     for r in res.runs:
         L.append(f"| `{r.detector_id}` | {r.result.value} | {r.n_tested} | {r.n_candidates} | "
                  f"{r.coverage_limit} |")
-    L += ["", ("Not run at all in this version: raster figures, images, references, "
-               "metadata, cross-document checks."), ""]
+    prov = [f for f in res.findings if f.category.value == "provenance"]
+    L += ["", f"- provenance (one hop): {len(prov)} cited baseline rows compared with their "
+          "source" if prov else "- provenance: not run (use `paperaudit case run` with the "
+          "cited papers available)", "",
+          ("Not run at all in this version: raster figures, images, metadata, "
+           "cross-document fingerprints."), ""]
 
     u = res.understanding
     if u.claim_card is not None or u.pending:

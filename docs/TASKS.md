@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen_tasks_md.py` 从 `docs/tasks.yaml` 生成，请勿手改。
 > 修改任务请编辑 `docs/tasks.yaml`，然后重新生成。
 
-共 103 项：✅ 已完成 18 · 🟡 部分完成 20 · ⬜ 未开始 65
+共 103 项：✅ 已完成 19 · 🟡 部分完成 23 · ⬜ 未开始 61
 
 规模：S ≤ 1 天 · M 2–4 天 · L ≥ 1 周
 
@@ -12,7 +12,7 @@
 | 里程碑 | 目标 | 任务数 | 已完成 |
 |---|---|---:|---:|
 | M0 基础设施 | 仓库、CI、协作规范、私有回归测试框架就绪 | 9 | 7 |
-| M-a 获取与抽取 | 能把一篇论文可靠地变成带锚点的账本数据；抽取准确率有基准 | 21 | 6 |
+| M-a 获取与抽取 | 能把一篇论文可靠地变成带锚点的账本数据；抽取准确率有基准 | 21 | 7 |
 | M-b 单篇深审 | 对一篇论文端到端跑出 findings 与报告（api 与 agent-hosted 两种模式） | 34 | 5 |
 | M-c 溯源与跨文档 | 单跳溯源 + 手动指定论文集的跨文档指纹比对 + P 维度判定 | 15 | 0 |
 | M-d 扩展调查与界面 | 人工把关的作者/课题组扩展；本地 Web 界面 | 8 | 0 |
@@ -146,11 +146,11 @@ pre-commit（ruff、mypy、TASKS.md 同步检查）；CI 中运行 ruff 与 mypy
 | | ID | 任务 | 规模 | 依赖 | 标签 |
 |---|---|---|---|---|---|
 | ✅ | [ACQ-01](#acq-01) | 元数据客户端：Crossref 与 OpenAlex | M | — | acquire |
-| ⬜ | [ACQ-02](#acq-02) | 开放获取全文解析链 | M | ACQ-01 | acquire |
+| 🟡 | [ACQ-02](#acq-02) | 开放获取全文解析链 | M | ACQ-01 | acquire |
 | ⬜ | [ACQ-03](#acq-03) | 出版状态：更正、撤稿、关注声明 | S | ACQ-01 | acquire |
 | ⬜ | [ACQ-04](#acq-04) | PubPeer 查询（先调研接口与条款） | S | — | acquire, ethics |
 | ⬜ | [ACQ-05](#acq-05) | 版本关系与身份校验 | M | ACQ-01, EXT-01 | acquire |
-| ⬜ | [ACQ-06](#acq-06) | needs.md 生成与 inbox 匹配 | S | ACQ-02, ACQ-05 | acquire, ui |
+| ✅ | [ACQ-06](#acq-06) | needs.md 生成与 inbox 匹配 | S | ACQ-02, ACQ-05 | acquire, ui |
 | ⬜ | [ACQ-07](#acq-07) | DOI 校验器 | S | ACQ-01 | acquire, ethics, good-first-issue |
 | ✅ | [ACQ-08](#acq-08) | 网络请求的离线录制回放 | S | — | acquire, infra |
 | ✅ | [EXT-01](#ext-01) | PDF 加载与页面渲染 | S | — | extract |
@@ -180,9 +180,9 @@ pre-commit（ruff、mypy、TASKS.md 同步检查）；CI 中运行 ruff 与 mypy
 
 ### ACQ-02
 
-**开放获取全文解析链** （⬜ todo · 规模 M）
+**开放获取全文解析链** （🟡 partial · 规模 M）
 
-Unpaywall → arXiv → Europe PMC / PMC → 出版社 OA 页面；记录每个来源的结果或失败原因；绝不绕过付费墙。
+Unpaywall → arXiv → Europe PMC / PMC → 出版社 OA 页面；记录每个来源的结果或失败原因；绝不绕过付费墙。 已完成 v1：Unpaywall 最佳开放副本（需 PAPERAUDIT_MAILTO），二进制响应在缓存中原样保存。待做：arXiv、Europe PMC、出版社 OA 页面。
 
 验收标准：
 
@@ -226,9 +226,9 @@ Crossref 的 update-to/updated-by 关系与 Retraction Watch 数据；输出到 
 
 ### ACQ-06
 
-**needs.md 生成与 inbox 匹配** （⬜ todo · 规模 S）
+**needs.md 生成与 inbox 匹配** （✅ done · 规模 S）
 
-列出缺失文件（是什么、为什么需要、优先级）；用户放入 inbox/ 后按 sha256 与首页身份匹配。
+列出缺失文件（是什么、为什么需要、优先级）；用户放入 inbox/ 后按 sha256 与首页身份匹配。 已完成：needs.md 列出缺失的被引论文（为什么需要、DOI、状态）；inbox 中的 PDF 按首页 DOI 或标题词匹配到参考文献；case.yaml 可用 main: 指定主论文。
 
 验收标准：
 
@@ -861,8 +861,8 @@ D / D- / P / G / R / E 标签；按 root cause 统计有利与不利于作者的
 
 | | ID | 任务 | 规模 | 依赖 | 标签 |
 |---|---|---|---|---|---|
-| ⬜ | [PRV-01](#prv-01) | 参考文献解析与被引来源定位 | M | ACQ-01, EXT-02 | provenance |
-| ⬜ | [PRV-02](#prv-02) | 被引原表获取与单元格匹配 | L | PRV-01, DET-10, ACQ-06 | provenance |
+| 🟡 | [PRV-01](#prv-01) | 参考文献解析与被引来源定位 | M | ACQ-01, EXT-02 | provenance |
+| 🟡 | [PRV-02](#prv-02) | 被引原表获取与单元格匹配 | L | PRV-01, DET-10, ACQ-06 | provenance |
 | ⬜ | [PRV-03](#prv-03) | 共享数据前作检测 | M | UND-03, PRV-01 | provenance |
 | ⬜ | [FP-01](#fp-01) | 精确数字指纹索引 | M | LED-02 | fingerprint |
 | ⬜ | [FP-02](#fp-02) | 曲线指纹索引 | L | EXT-07 | fingerprint |
@@ -879,9 +879,9 @@ D / D- / P / G / R / E 标签；按 root cause 统计有利与不利于作者的
 
 ### PRV-01
 
-**参考文献解析与被引来源定位** （⬜ todo · 规模 M）
+**参考文献解析与被引来源定位** （🟡 partial · 规模 M）
 
-解析参考文献表，与 Crossref/OpenAlex 匹配；把基线数字的引用标记连到具体文献。
+解析参考文献表，与 Crossref/OpenAlex 匹配；把基线数字的引用标记连到具体文献。 已完成 v1：编号式参考文献表解析（条目、DOI、年份），引用标记 [3]、[2, 5]、[7–9]，表格行/列中的引用即“引用基线”。待做：作者-年份格式、Crossref 匹配校验、正文中“结果取自 [n]”。
 
 验收标准：
 
@@ -891,9 +891,9 @@ D / D- / P / G / R / E 标签；按 root cause 统计有利与不利于作者的
 
 ### PRV-02
 
-**被引原表获取与单元格匹配** （⬜ todo · 规模 L）
+**被引原表获取与单元格匹配** （🟡 partial · 规模 L）
 
-获取原文表格（期刊版、学位论文、预印本均可）；单元格级匹配；结论：copied_disclosed / copied_undisclosed / copied_claimed_rerun / misassigned_rows / protocol_mismatch / independent。
+获取原文表格（期刊版、学位论文、预印本均可）；单元格级匹配；结论：copied_disclosed / copied_undisclosed / copied_claimed_rerun / misassigned_rows / protocol_mismatch / independent。 已完成 v1：在被引论文表格中按原始字符串查找基线数值：copied / misassigned_rows / partial / not_found，填 P 问题的 disclosed 与 identity_consistent；结果进入报告。待做：曲线基线、设置对齐、学位论文/预印本版本。
 
 验收标准：
 

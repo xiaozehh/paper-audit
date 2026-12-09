@@ -7,6 +7,10 @@
   PyMuPDF, which is AGPL-licensed and would impose copyleft terms on an MIT project.
 
 ### Added
+- One-hop provenance in `paperaudit case run`: numbered reference lists, citation markers in
+  table rows/columns, cited papers from `inbox/` (matched by DOI or title) or an open copy
+  (Unpaywall), baseline numbers looked up in the cited tables: copied / misassigned_rows /
+  partial / not_found; `needs.md` lists what is missing.
 - LLM layer: providers (Anthropic, OpenAI and compatible servers, fake), prompt-hash cache,
   one task protocol for `api` and `agent-hosted` modes (`paperaudit tasks list/show/submit`),
   verbatim-quote check. Claim card and table semantics are proposals: they only fill labels
