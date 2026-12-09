@@ -116,6 +116,7 @@ class MetricDomain:
                 benign_explanations_tried=[],
                 missing=["confirm column metric and sign convention",
                          "confirm cell extraction against page render"],
+                extra={"label_source": v.label_source},
             ))
             findings.append(finding)
             hits_by_col.setdefault(_column(v.value_id), []).append(finding)

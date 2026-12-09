@@ -6,6 +6,7 @@ In agent-hosted mode these commands are the tools an external coding agent calls
 from __future__ import annotations
 
 import json
+from typing import Any
 
 import click
 
@@ -105,6 +106,69 @@ def bench_extract(gold_dir: str | None, as_json: bool) -> None:
             click.echo(f"      {ex}")
 
 
+@case.command("run")
+@click.argument("case_dir", type=click.Path(exists=True, file_okay=False))
+def case_run(case_dir: str) -> None:
+    """Audit the case's PDFs (sources/ and inbox/) in the case's LLM mode."""
+    from .case import run_case
+
+    state = run_case(case_dir)
+    for doc in state["documents"]:
+        click.echo(f"{doc['pdf']}: {doc['open_findings']} open findings -> {doc['report']}")
+    if state["status"] == "no_documents":
+        click.echo("no PDFs: put the paper in inbox/ (see needs.md)")
+    elif state["status"] == "waiting_for_agent":
+        click.echo(f"{len(state['pending_tasks'])} LLM task(s) waiting. Answer them with\n"
+                   f"  paperaudit tasks list {case_dir}\n"
+                   f"  paperaudit tasks show {case_dir} TASK_ID\n"
+                   f"  paperaudit tasks submit {case_dir} TASK_ID answer.json\n"
+                   f"then run `paperaudit case run {case_dir}` again.")
+    else:
+        click.echo("complete")
+
+
+@main.group()
+def tasks() -> None:
+    """LLM tasks for agent-hosted mode (the agent answers them)."""
+
+
+@tasks.command("list")
+@click.argument("case_dir", type=click.Path(exists=True, file_okay=False))
+def tasks_list(case_dir: str) -> None:
+    from .llm.tasks import TaskStore
+
+    for t in TaskStore(case_dir).pending():
+        click.echo(f"{t['id']}\t{t['kind']}\t{t['meta']}")
+
+
+@tasks.command("show")
+@click.argument("case_dir", type=click.Path(exists=True, file_okay=False))
+@click.argument("task_id")
+def tasks_show(case_dir: str, task_id: str) -> None:
+    """Print the instructions, the paper excerpt and the JSON schema of the answer."""
+    from pathlib import Path
+
+    t = json.loads((Path(case_dir) / "annotations" / "tasks" / f"{task_id}.json")
+                   .read_text("utf-8"))
+    click.echo(f"{t['system']}\n\n{t['prompt']}\n\nANSWER SCHEMA:\n"
+               f"{json.dumps(t['schema'], indent=1)}")
+
+
+@tasks.command("submit")
+@click.argument("case_dir", type=click.Path(exists=True, file_okay=False))
+@click.argument("task_id")
+@click.argument("answer", type=click.File("r", encoding="utf-8"))
+def tasks_submit(case_dir: str, task_id: str, answer: Any) -> None:
+    """Store an answer (JSON file, or - for stdin). It is validated on the next run."""
+    from .llm.tasks import TaskError, TaskStore
+
+    try:
+        path = TaskStore(case_dir).submit(task_id, json.load(answer))
+    except (TaskError, json.JSONDecodeError) as e:
+        raise click.ClickException(str(e)) from e
+    click.echo(f"saved {path}")
+
+
 @main.command("run")
 @click.argument("pdf", type=click.Path(exists=True, dir_okay=False))
 @click.option("--out", "out_dir", type=click.Path(file_okay=False), default=None,
@@ -113,15 +177,28 @@ def bench_extract(gold_dir: str | None, as_json: bool) -> None:
 @click.option("--dpi", default=150, show_default=True, help="resolution of evidence crops")
 @click.option("--no-evidence", is_flag=True, help="skip rendering evidence crops")
 @click.option("--json", "as_json", is_flag=True, help="print a JSON summary")
+@click.option("--llm", type=click.Choice(["off", "api", "agent-hosted"]), default="off",
+              show_default=True, help="LLM layer: claims and table labels")
 def run(pdf: str, out_dir: str | None, doc_id: str | None, dpi: int, no_evidence: bool,
-        as_json: bool) -> None:
-    """Audit one PDF: extract tables, run the T0 detectors, write REPORT.md."""
+        as_json: bool, llm: str) -> None:
+    """Audit one PDF: tables, curves, T0 detectors, REPORT.md (no case directory needed)."""
     from pathlib import Path
 
+    from .llm.tasks import Resolver, TaskStore
     from .pipeline import run_pdf
 
     out = Path(out_dir) if out_dir else Path(f"audit-{Path(pdf).stem}")
-    res = run_pdf(pdf, out, doc_id=doc_id, dpi=dpi, evidence=not no_evidence)
+    resolver = None
+    if llm != "off":
+        provider: Any = None
+        if llm == "api":
+            from .llm import CachedProvider, get_provider
+            provider = CachedProvider(get_provider("annotator"), out / "logs" / "llm_cache")
+        resolver = Resolver(mode=llm, store=TaskStore(out), provider=provider)
+    res = run_pdf(pdf, out, doc_id=doc_id, dpi=dpi, evidence=not no_evidence, resolver=resolver)
+    if res.understanding.pending:
+        click.echo(f"{res.understanding.pending} LLM task(s) written to {out}/annotations/tasks;"
+                   f" answer with `paperaudit tasks submit {out} ID FILE` and rerun")
     summary = {
         "doc_id": res.doc_id,
         "tables": len(res.tables),

@@ -184,3 +184,4 @@ class LedgerValue(BaseModel):
     data_nature: DataNature = DataNature.unknown
     anchor: Anchor
     extraction_status: str = "ok"
+    label_source: str = "rule"          # rule | llm (an LLM proposal filled a missing label)

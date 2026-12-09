@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen_tasks_md.py` 从 `docs/tasks.yaml` 生成，请勿手改。
 > 修改任务请编辑 `docs/tasks.yaml`，然后重新生成。
 
-共 103 项：✅ 已完成 14 · 🟡 部分完成 15 · ⬜ 未开始 74
+共 103 项：✅ 已完成 18 · 🟡 部分完成 20 · ⬜ 未开始 65
 
 规模：S ≤ 1 天 · M 2–4 天 · L ≥ 1 周
 
@@ -13,7 +13,7 @@
 |---|---|---:|---:|
 | M0 基础设施 | 仓库、CI、协作规范、私有回归测试框架就绪 | 9 | 7 |
 | M-a 获取与抽取 | 能把一篇论文可靠地变成带锚点的账本数据；抽取准确率有基准 | 21 | 6 |
-| M-b 单篇深审 | 对一篇论文端到端跑出 findings 与报告（api 与 agent-hosted 两种模式） | 34 | 1 |
+| M-b 单篇深审 | 对一篇论文端到端跑出 findings 与报告（api 与 agent-hosted 两种模式） | 34 | 5 |
 | M-c 溯源与跨文档 | 单跳溯源 + 手动指定论文集的跨文档指纹比对 + P 维度判定 | 15 | 0 |
 | M-d 扩展调查与界面 | 人工把关的作者/课题组扩展；本地 Web 界面 | 8 | 0 |
 | M-e 高级检测器 | 位图数字化、时间序列叠加、局部图片匹配、代码审查、物理对照 | 8 | 0 |
@@ -419,13 +419,13 @@ pdfplumber 的 curves/lines/rects 读矢量路径；坐标轴与刻度文字定�
 
 | | ID | 任务 | 规模 | 依赖 | 标签 |
 |---|---|---|---|---|---|
-| ⬜ | [LLM-01](#llm-01) | Provider 接口与适配器 | M | — | llm |
-| ⬜ | [LLM-02](#llm-02) | LLM 调用缓存与成本记录 | S | LLM-01 | llm |
-| ⬜ | [LLM-03](#llm-03) | agent-hosted 模式协议 | M | — | llm, ui |
-| ⬜ | [LLM-04](#llm-04) | verbatim 校验器 | S | LED-01 | llm, ethics |
-| ⬜ | [LLM-05](#llm-05) | Prompt 库与注入防护 | S | LLM-01 | llm, ethics |
-| ⬜ | [UND-01](#und-01) | Claim card | M | LLM-01, LLM-03, LLM-04 | understand |
-| ⬜ | [UND-02](#und-02) | 表格与曲线语义标注 | M | UND-01, LED-02 | understand |
+| ✅ | [LLM-01](#llm-01) | Provider 接口与适配器 | M | — | llm |
+| 🟡 | [LLM-02](#llm-02) | LLM 调用缓存与成本记录 | S | LLM-01 | llm |
+| ✅ | [LLM-03](#llm-03) | agent-hosted 模式协议 | M | — | llm, ui |
+| ✅ | [LLM-04](#llm-04) | verbatim 校验器 | S | LED-01 | llm, ethics |
+| 🟡 | [LLM-05](#llm-05) | Prompt 库与注入防护 | S | LLM-01 | llm, ethics |
+| 🟡 | [UND-01](#und-01) | Claim card | M | LLM-01, LLM-03, LLM-04 | understand |
+| 🟡 | [UND-02](#und-02) | 表格与曲线语义标注 | M | UND-01, LED-02 | understand |
 | ⬜ | [UND-03](#und-03) | 实验身份抽取 | M | UND-02 | understand |
 | ⬜ | [UND-04](#und-04) | 指标本体检查 | S | UND-02 | understand, domain |
 | ✅ | [DET-00](#det-00) | range.metric_domain | S | — | detector |
@@ -443,22 +443,22 @@ pdfplumber 的 curves/lines/rects 读矢量路径；坐标轴与刻度文字定�
 | ⬜ | [DET-12](#det-12) | metric_domain 单位感知 | S | DET-00 | detector, good-first-issue |
 | ⬜ | [REV-01](#rev-01) | Proposer | M | LLM-01, LLM-03 | review, llm |
 | ⬜ | [REV-02](#rev-02) | Refuter（异族模型） | M | REV-01 | review, llm |
-| ⬜ | [REV-03](#rev-03) | Adjudicator：规则引擎 | M | — | review |
+| ✅ | [REV-03](#rev-03) | Adjudicator：规则引擎 | M | — | review |
 | ⬜ | [REV-04](#rev-04) | 人工分诊 CLI | M | REV-03 | review, ui |
 | ⬜ | [SYN-01](#syn-01) | Root cause 合并 | M | REV-03 | synthesis |
 | ⬜ | [SYN-02](#syn-02) | 意图维度与方向统计 | M | SYN-01 | synthesis |
 | 🟡 | [SYN-03](#syn-03) | REPORT.md 与 report.json | M | SYN-02 | synthesis, docs |
 | 🟡 | [SYN-04](#syn-04) | 证据包 | M | SYN-03, LED-03 | synthesis |
 | ⬜ | [SYN-05](#syn-05) | 索取原始数据信件草稿 | S | SYN-03 | synthesis, ethics, good-first-issue |
-| ⬜ | [ORC-01](#orc-01) | 编排状态机 | L | LED-02, REV-03 | orchestrator |
+| 🟡 | [ORC-01](#orc-01) | 编排状态机 | L | LED-02, REV-03 | orchestrator |
 | 🟡 | [ORC-02](#orc-02) | 审计日志接入 | S | ORC-01 | orchestrator |
 | 🟡 | [ORC-03](#orc-03) | paperaudit run：单篇端到端 | M | ORC-01, SYN-03 | orchestrator, ui |
 
 ### LLM-01
 
-**Provider 接口与适配器** （⬜ todo · 规模 M）
+**Provider 接口与适配器** （✅ done · 规模 M）
 
-Anthropic、OpenAI、OpenAI 兼容、Ollama；JSON schema 结构化输出；重试与超时；按角色（annotator/proposer/refuter）配置。
+Anthropic、OpenAI、OpenAI 兼容、Ollama；JSON schema 结构化输出；重试与超时；按角色（annotator/proposer/refuter）配置。 已完成：Anthropic（tool 结构化输出）、OpenAI 及兼容接口（含 Ollama，经 OPENAI_BASE_URL）、FakeProvider；按角色从环境变量选择。
 
 验收标准：
 
@@ -466,9 +466,9 @@ Anthropic、OpenAI、OpenAI 兼容、Ollama；JSON schema 结构化输出；重�
 
 ### LLM-02
 
-**LLM 调用缓存与成本记录** （⬜ todo · 规模 S）
+**LLM 调用缓存与成本记录** （🟡 partial · 规模 S）
 
-按 prompt 哈希缓存到 logs/llm_cache/；记录模型 id、token、费用估计。
+按 prompt 哈希缓存到 logs/llm_cache/；记录模型 id、token、费用估计。 已完成：按 (provider, model, prompt, schema) 哈希缓存到 logs/llm_cache/。待做：token 与费用记录。
 
 验收标准：
 
@@ -478,9 +478,9 @@ Anthropic、OpenAI、OpenAI 兼容、Ollama；JSON schema 结构化输出；重�
 
 ### LLM-03
 
-**agent-hosted 模式协议** （⬜ todo · 规模 M）
+**agent-hosted 模式协议** （✅ done · 规模 M）
 
-工具把待理解任务写到 annotations/tasks/（含 schema 与原文片段），agent 写 JSON 到 annotations/answers/；CLI：paperaudit tasks list / show / submit；校验失败给出可操作的错误信息。
+工具把待理解任务写到 annotations/tasks/（含 schema 与原文片段），agent 写 JSON 到 annotations/answers/；CLI：paperaudit tasks list / show / submit；校验失败给出可操作的错误信息。 已完成：annotations/tasks/*.json（含 prompt、schema、答案路径），paperaudit tasks list/show/submit；下次运行时与 api 模式同样校验。
 
 验收标准：
 
@@ -488,9 +488,9 @@ Anthropic、OpenAI、OpenAI 兼容、Ollama；JSON schema 结构化输出；重�
 
 ### LLM-04
 
-**verbatim 校验器** （⬜ todo · 规模 S）
+**verbatim 校验器** （✅ done · 规模 S）
 
-每条 LLM 标注必须引用原文片段，且片段能在文档中定位（容忍空白差异）；否则丢弃并记录。
+每条 LLM 标注必须引用原文片段，且片段能在文档中定位（容忍空白差异）；否则丢弃并记录。 已完成：quote 字段归一化（空白、断行连字符、大小写、Unicode 减号）后必须出现在原文中，否则丢弃该项并计数。
 
 验收标准：
 
@@ -500,9 +500,9 @@ Anthropic、OpenAI、OpenAI 兼容、Ollama；JSON schema 结构化输出；重�
 
 ### LLM-05
 
-**Prompt 库与注入防护** （⬜ todo · 规模 S）
+**Prompt 库与注入防护** （🟡 partial · 规模 S）
 
-prompt 版本化；论文文本放在明确标记的不可信区块；论文中针对审稿人/AI 的指令记为 finding 而非执行；禁止向模型索要文中不存在的 DOI/数字。
+prompt 版本化；论文文本放在明确标记的不可信区块；论文中针对审稿人/AI 的指令记为 finding 而非执行；禁止向模型索要文中不存在的 DOI/数字。 已完成：论文文本放在 <paper> 区块并声明为数据；禁止补充原文没有的数字/DOI/引文。待做：prompt 版本化、隐藏指令检出为 finding。
 
 验收标准：
 
@@ -512,9 +512,9 @@ prompt 版本化；论文文本放在明确标记的不可信区块；论文中�
 
 ### UND-01
 
-**Claim card** （⬜ todo · 规模 M）
+**Claim card** （🟡 partial · 规模 M）
 
-核心结论、支撑每个结论的数字/表/图、每个指标的好方向、数据性质（实测/拟合/模拟/引用/推导）。
+核心结论、支撑每个结论的数字/表/图、每个指标的好方向、数据性质（实测/拟合/模拟/引用/推导）。 已完成 v1：claim card（主要结论、逐字引文、依赖的表/图、指标与好方向、本文方法名）；报告列出结论，落在其依赖表/图上的 finding 标为 core。
 
 验收标准：
 
@@ -524,9 +524,9 @@ prompt 版本化；论文文本放在明确标记的不可信区块；论文中�
 
 ### UND-02
 
-**表格与曲线语义标注** （⬜ todo · 规模 M）
+**表格与曲线语义标注** （🟡 partial · 规模 M）
 
-method / dataset / metric / condition；本文方法还是对照方法；数据性质。
+method / dataset / metric / condition；本文方法还是对照方法；数据性质。 已完成 v1（表格）：LLM 标注本文方法的行/列与各列指标，只填补规则未能确定的标签（label_source=llm），不存在的行列名被拒绝；依赖 LLM 标签的 finding 需人工复核。待做：曲线语义、数据性质。
 
 验收标准：
 
@@ -739,9 +739,9 @@ min ≤ mean ≤ max；标准差上界的一组不等式（样本/总体两种�
 
 ### REV-03
 
-**Adjudicator：规则引擎** （⬜ todo · 规模 M）
+**Adjudicator：规则引擎** （✅ done · 规模 M）
 
-rules.yaml 中每条规则对应一个具名函数（不用 eval）；版本戳；每条规则单测。
+rules.yaml 中每条规则对应一个具名函数（不用 eval）；版本戳；每条规则单测。 已完成：rules.yaml 规则按 id 对应具名函数（不用 eval），记录规则版本与触发的规则；新增 llm_labels 规则。
 
 验收标准：
 
@@ -821,9 +821,9 @@ D / D- / P / G / R / E 标签；按 root cause 统计有利与不利于作者的
 
 ### ORC-01
 
-**编排状态机** （⬜ todo · 规模 L）
+**编排状态机** （🟡 partial · 规模 L）
 
-确定性状态机；可中断续跑；预算限制（论文数、LLM 费用）；两种运行模式。
+确定性状态机；可中断续跑；预算限制（论文数、LLM 费用）；两种运行模式。 已完成 v1：paperaudit case run 按案例模式跑 sources/ 与 inbox/ 中的 PDF，写 state.json（complete / waiting_for_agent）；回答任务后重跑即补全。待做：中断续跑的步骤状态、预算。
 
 验收标准：
 

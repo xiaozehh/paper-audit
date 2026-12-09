@@ -33,7 +33,10 @@ from .extract.pdf import PdfDocument, bbox_to_pixels
 from .extract.table_values import all_table_values
 from .extract.tables import Table, extract_tables
 from .ledger import open_ledger
+from .llm.tasks import Resolver
 from .models import DetectorRun, Finding, LedgerValue, Severity, Status
+from .review import adjudicate
+from .understand import Understanding, apply_labels, understand
 
 SEVERITY_ORDER = {Severity.critical: 0, Severity.major: 1, Severity.minor: 2, Severity.info: 3}
 OPEN_STATUSES = {Status.candidate, Status.confirmed_inconsistency, Status.insufficient_evidence}
@@ -51,6 +54,8 @@ class RunResult:
     findings: list[Finding]
     layout_notes: list[str] = field(default_factory=list)
     figures: list[FigureCurves] = field(default_factory=list)
+    understanding: Understanding = field(default_factory=Understanding)
+    llm_labelled: int = 0
     report: Path | None = None
 
     @property
@@ -67,7 +72,10 @@ def _json_default(o: Any) -> Any:
 
 
 def run_pdf(pdf: str | Path, out_dir: str | Path, doc_id: str | None = None,
-            dpi: int = 150, evidence: bool = True, curves: bool = True) -> RunResult:
+            dpi: int = 150, evidence: bool = True, curves: bool = True,
+            resolver: Resolver | None = None) -> RunResult:
+    """Audit one PDF. With a ``resolver`` the LLM layer proposes claims and table labels first
+    (in agent-hosted mode unanswered tasks are written and the run continues without them)."""
     pdf, out = Path(pdf), Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     with PdfDocument(pdf) as doc:
@@ -78,6 +86,8 @@ def run_pdf(pdf: str | Path, out_dir: str | Path, doc_id: str | None = None,
         values = all_table_values(doc_id, tables)
         figures = extract_curves(doc, located) if curves else []
         curve_list = [c for fc in figures for c in fc.curves]
+        u = understand(resolver, layout, located, tables) if resolver else Understanding()
+        n_llm = apply_labels(values, tables, u)
 
         available = {"tables"} if any(t.status == "ok" for t in tables) else set()
         if values:
@@ -89,14 +99,16 @@ def run_pdf(pdf: str | Path, out_dir: str | Path, doc_id: str | None = None,
         ctx = DetectorContext(doc_id=doc_id, values=values, tables=tables, curves=curve_list,
                               available=available)
         runs = [execute(factory(), ctx) for factory in all_detectors().values()]
-        findings = [f for r in runs for f in r.findings]
+        findings = adjudicate([f for r in runs for f in r.findings])
+        _link_claims(findings, u)
         findings.sort(key=lambda f: (f.status not in OPEN_STATUSES,
                                      SEVERITY_ORDER.get(f.severity, 9)))
 
         layout_notes = [f"p.{i}: {n}" for i, p in enumerate(layout.pages, 1) for n in p.notes]
         result = RunResult(doc_id=doc_id, pdf=pdf, out_dir=out, n_pages=len(layout.pages),
                            tables=tables, values=values, runs=runs, findings=findings,
-                           layout_notes=layout_notes, figures=figures)
+                           layout_notes=layout_notes, figures=figures, understanding=u,
+                           llm_labelled=n_llm)
 
         _write_ledger(out / "ledger.sqlite", doc_id, doc.sha256, pdf, tables, values,
                       curve_list)
@@ -115,6 +127,19 @@ def run_pdf(pdf: str | Path, out_dir: str | Path, doc_id: str | None = None,
             json.dumps([f.model_dump(mode="json") for f in findings], indent=1), "utf-8")
         result.report = write_report(result, doc.sha256)
     return result
+
+
+def _link_claims(findings: list[Finding], u: Understanding) -> None:
+    """Mark findings located in a table/figure that a stated claim relies on."""
+    if u.claim_card is None:
+        return
+    for f in findings:
+        for c in u.claim_card.claims:
+            if any(a.locator.startswith(s + ",") or a.locator.startswith(s + " ")
+                   or a.locator == s for a in f.anchors for s in c.supports):
+                f.extra.setdefault("supports_claims", []).append(c.statement)
+                if c.core:
+                    f.extra["core"] = True
 
 
 # ───────────────────────────── ledger ─────────────────────────────
@@ -225,6 +250,12 @@ def _fmt_finding(f: Finding, heading: str = "###") -> list[str]:
         lines.append(f"- **Benign explanations tried:** {'; '.join(f.benign_explanations_tried)}")
     if f.missing:
         lines.append(f"- **Still needed:** {'; '.join(f.missing)}")
+    if f.extra.get("supports_claims"):
+        core = " (core result)" if f.extra.get("core") else ""
+        lines.append(f"- **Bears on claim{core}:** {'; '.join(f.extra['supports_claims'])}")
+    if f.extra.get("require_human") or f.extra.get("flags"):
+        lines.append(f"- **Review:** human review required; rules "
+                     f"{', '.join(f.extra.get('rules', {}).get('applied', []))}")
     for p in f.extra.get("evidence", []):
         lines.append(f"\n![{f.finding_id}](../{p})")
     lines.append("")
@@ -277,6 +308,25 @@ def write_report(res: RunResult, sha: str) -> Path:
                  f"{r.coverage_limit} |")
     L += ["", ("Not run at all in this version: raster figures, images, references, "
                "metadata, cross-document checks."), ""]
+
+    u = res.understanding
+    if u.claim_card is not None or u.pending:
+        L += ["## Claims (LLM proposal, quotes verified)", ""]
+        if u.claim_card is not None:
+            if u.claim_card.own_method_names:
+                L.append(f"- own method: {', '.join(u.claim_card.own_method_names)}")
+            for c in u.claim_card.claims:
+                sup = f" — relies on {', '.join(c.supports)}" if c.supports else ""
+                L.append(f"- {'**core** ' if c.core else ''}{c.statement}{sup}")
+                L.append(f"  > {c.quote}")
+        if u.pending:
+            L.append(f"- {u.pending} LLM task(s) waiting for an answer "
+                     "(`paperaudit tasks list`); this report was built without them")
+        if res.llm_labelled:
+            L.append(f"- {res.llm_labelled} values got a metric/own-method label from the LLM "
+                     "(findings that depend on them require human review)")
+        L += [f"- {n}" for n in u.notes]
+        L.append("")
 
     L += ["## Open findings", ""]
     if not open_f:
