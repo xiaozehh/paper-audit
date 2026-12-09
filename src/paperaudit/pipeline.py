@@ -4,6 +4,7 @@
 
     ledger.sqlite            documents + values (deterministic extraction only)
     tables.json              reconstructed tables, cell by cell
+    curves.json              vector plot boxes, axis calibration and curves
     findings.json            every finding, including explained/benign ones
     logs/audit_run.jsonl     one record per detector: result, n_tested, coverage limit
     evidence/F-xxxx_N.png    page crops with the anchored cells outlined
@@ -26,6 +27,7 @@ from typing import Any
 from . import __version__, auditlog
 from .detectors import DetectorContext, all_detectors, execute
 from .extract.captions import locate
+from .extract.curves import FigureCurves, extract_curves
 from .extract.layout import analyze_document
 from .extract.pdf import PdfDocument, bbox_to_pixels
 from .extract.table_values import all_table_values
@@ -48,6 +50,7 @@ class RunResult:
     runs: list[DetectorRun]
     findings: list[Finding]
     layout_notes: list[str] = field(default_factory=list)
+    figures: list[FigureCurves] = field(default_factory=list)
     report: Path | None = None
 
     @property
@@ -64,7 +67,7 @@ def _json_default(o: Any) -> Any:
 
 
 def run_pdf(pdf: str | Path, out_dir: str | Path, doc_id: str | None = None,
-            dpi: int = 150, evidence: bool = True) -> RunResult:
+            dpi: int = 150, evidence: bool = True, curves: bool = True) -> RunResult:
     pdf, out = Path(pdf), Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     with PdfDocument(pdf) as doc:
@@ -73,13 +76,18 @@ def run_pdf(pdf: str | Path, out_dir: str | Path, doc_id: str | None = None,
         located = locate(doc, layout)
         tables = extract_tables(layout, located, doc)
         values = all_table_values(doc_id, tables)
+        figures = extract_curves(doc, located) if curves else []
+        curve_list = [c for fc in figures for c in fc.curves]
 
         available = {"tables"} if any(t.status == "ok" for t in tables) else set()
         if values:
             available.add("values")
         if any(v.metric for v in values):
             available.add("metric_labels")
-        ctx = DetectorContext(doc_id=doc_id, values=values, tables=tables, available=available)
+        if any(c.status == "ok" for c in curve_list):
+            available.add("curves")
+        ctx = DetectorContext(doc_id=doc_id, values=values, tables=tables, curves=curve_list,
+                              available=available)
         runs = [execute(factory(), ctx) for factory in all_detectors().values()]
         findings = [f for r in runs for f in r.findings]
         findings.sort(key=lambda f: (f.status not in OPEN_STATUSES,
@@ -88,11 +96,14 @@ def run_pdf(pdf: str | Path, out_dir: str | Path, doc_id: str | None = None,
         layout_notes = [f"p.{i}: {n}" for i, p in enumerate(layout.pages, 1) for n in p.notes]
         result = RunResult(doc_id=doc_id, pdf=pdf, out_dir=out, n_pages=len(layout.pages),
                            tables=tables, values=values, runs=runs, findings=findings,
-                           layout_notes=layout_notes)
+                           layout_notes=layout_notes, figures=figures)
 
-        _write_ledger(out / "ledger.sqlite", doc_id, doc.sha256, pdf, tables, values)
+        _write_ledger(out / "ledger.sqlite", doc_id, doc.sha256, pdf, tables, values,
+                      curve_list)
         (out / "tables.json").write_text(
             json.dumps([asdict(t) for t in tables], default=_json_default, indent=1), "utf-8")
+        (out / "curves.json").write_text(
+            json.dumps([asdict(f) for f in figures], default=_json_default), "utf-8")
         log = out / "logs" / "audit_run.jsonl"
         if log.exists():
             log.unlink()
@@ -109,7 +120,7 @@ def run_pdf(pdf: str | Path, out_dir: str | Path, doc_id: str | None = None,
 # ───────────────────────────── ledger ─────────────────────────────
 
 def _write_ledger(path: Path, doc_id: str, sha: str, pdf: Path, tables: list[Table],
-                  values: list[LedgerValue]) -> None:
+                  values: list[LedgerValue], curves: list[Any] | None = None) -> None:
     if path.exists():
         path.unlink()
     conn = open_ledger(path)
@@ -130,6 +141,12 @@ def _write_ledger(path: Path, doc_id: str, sha: str, pdf: Path, tables: list[Tab
             'INSERT INTO "values" (id, doc_id, page, bbox_json, raw, parsed, decimals, unit, '
             "table_id, row_key, col_key, method, dataset, metric, is_own_method, data_nature, "
             "extraction_method, status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
+        conn.executemany(
+            "INSERT INTO curves (id, doc_id, figure, panel, label, x_scale, y_scale, points_json, "
+            "source, px_resolution_json, status) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            [(f"{doc_id}:{c.id}", doc_id, c.figure, str(c.panel), c.kind, c.x_scale, c.y_scale,
+              json.dumps(c.points if c.points is not None else c.pts_pdf), "vector",
+              json.dumps({"x": c.x_res, "y": c.y_res}), c.status) for c in curves or []])
         conn.commit()
     except sqlite3.Error:
         conn.rollback()
@@ -245,6 +262,10 @@ def write_report(res: RunResult, sha: str) -> Path:
         (f"- tables: {len(ok_tables)} reconstructed of {len(res.tables)} located; "
          f"values: {len(res.values)} ({uncertain} extraction-uncertain, {with_metric} with a "
          "known metric)"),
+        (f"- figures: {len(res.figures)} located, "
+         f"{sum(bool(f.boxes) for f in res.figures)} with vector axes; "
+         f"curves: {sum(len(f.curves) for f in res.figures)} "
+         f"({sum(c.status == 'ok' for f in res.figures for c in f.curves)} calibrated)"),
         "",
         "## Coverage",
         "",
@@ -254,7 +275,7 @@ def write_report(res: RunResult, sha: str) -> Path:
     for r in res.runs:
         L.append(f"| `{r.detector_id}` | {r.result.value} | {r.n_tested} | {r.n_candidates} | "
                  f"{r.coverage_limit} |")
-    L += ["", ("Not run at all in this version: figures/curves, images, references, "
+    L += ["", ("Not run at all in this version: raster figures, images, references, "
                "metadata, cross-document checks."), ""]
 
     L += ["## Open findings", ""]
@@ -283,6 +304,15 @@ def write_report(res: RunResult, sha: str) -> Path:
         L.append(f"- {t.id} (p.{', '.join(map(str, t.pages))}): {len(t.rows)} rows × "
                  f"{t.n_cols} cols{flag}")
         L += [f"  - {n}" for n in t.notes]
+    for fig in res.figures:
+        if not fig.boxes:
+            continue
+        axes = "; ".join(f"panel {k}: x {b.x_axis.scale or 'uncalibrated'}, "
+                         f"y {b.y_axis.scale or 'uncalibrated'}" for k, b in enumerate(fig.boxes))
+        L.append(f"- {fig.figure} (p.{fig.page}): {len(fig.curves)} curves — {axes}")
+        fig_notes = {n for b in fig.boxes for n in [*b.x_axis.notes, *b.y_axis.notes]}
+        L += [f"  - {n}" for n in sorted(fig_notes)]
+        L += [f"  - {n}" for n in fig.notes]
     L += [f"- {n}" for n in res.layout_notes]
     L.append("")
     path.write_text("\n".join(L), "utf-8")

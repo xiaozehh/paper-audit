@@ -28,6 +28,8 @@ dependencies = [
 [project.optional-dependencies]
 pdf = ["pdfplumber>=0.11", "pypdfium2>=4.30"]
 image = ["opencv-python-headless>=4.9", "scikit-image>=0.22", "imagehash>=4.3", "pillow>=10"]
+# tick labels drawn as glyph outlines; needs the tesseract binary (Apache-2.0)
+ocr = ["pytesseract>=0.3.10"]
 tables = ["docling>=2"]
 llm = ["anthropic>=0.40", "openai>=1.50"]
 web = ["fastapi>=0.110", "uvicorn>=0.29"]

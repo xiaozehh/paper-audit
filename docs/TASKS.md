@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen_tasks_md.py` 从 `docs/tasks.yaml` 生成，请勿手改。
 > 修改任务请编辑 `docs/tasks.yaml`，然后重新生成。
 
-共 103 项：✅ 已完成 14 · 🟡 部分完成 13 · ⬜ 未开始 76
+共 103 项：✅ 已完成 14 · 🟡 部分完成 15 · ⬜ 未开始 74
 
 规模：S ≤ 1 天 · M 2–4 天 · L ≥ 1 周
 
@@ -159,7 +159,7 @@ pre-commit（ruff、mypy、TASKS.md 同步检查）；CI 中运行 ruff 与 mypy
 | ⬜ | [EXT-04](#ext-04) | 表格第二路径：Docling 适配与 vision 校对接口 | M | EXT-03 | extract, llm |
 | 🟡 | [EXT-05](#ext-05) | numparse 扩展 | M | EXT-01 | extract |
 | ✅ | [EXT-06](#ext-06) | 图表编号与图注定位 | S | EXT-02 | extract |
-| ⬜ | [EXT-07](#ext-07) | 矢量曲线提取 | L | EXT-01, EXT-06 | extract |
+| 🟡 | [EXT-07](#ext-07) | 矢量曲线提取 | L | EXT-01, EXT-06 | extract |
 | ✅ | [EXT-08](#ext-08) | 图片对象枚举、哈希与角色分类 | M | EXT-01 | extract |
 | ⬜ | [EXT-09](#ext-09) | 按需第二路径验证 API | S | EXT-04 | extract |
 | 🟡 | [EXT-10](#ext-10) | 抽取金标准集与准确率报告 | M | EXT-03 | extract, eval |
@@ -332,9 +332,9 @@ pdfplumber（pdfminer.six）词级文本 + bbox；pypdfium2 页面渲染，使�
 
 ### EXT-07
 
-**矢量曲线提取** （⬜ todo · 规模 L）
+**矢量曲线提取** （🟡 partial · 规模 L）
 
-pdfplumber 的 curves/lines/rects 读矢量路径；坐标轴与刻度文字定位，线性/对数标定；标记几何质心（三角形取顶点均值）；空心标记去重；图例样线过滤；CMYK 颜色；多段子路径合并；刻度文字被转为曲线时的回退。
+pdfplumber 的 curves/lines/rects 读矢量路径；坐标轴与刻度文字定位，线性/对数标定；标记几何质心（三角形取顶点均值）；空心标记去重；图例样线过滤；CMYK 颜色；多段子路径合并；刻度文字被转为曲线时的回退。 已完成 v1：坐标框（左下角相交的长线或描边矩形，支持细填充矩形画的轴）、主刻度、刻度标签（含 10 的上标幂次）、线性/对数标定与残差、折线（同样式拼接、被裁剪的线只取框内点、填充轮廓画的线取中线）、标记（按形状/大小分组，三角形按与折线顶点的吻合选择中心约定，描边+填充去重）、误差棒与帽、图例（框、样线、样标）、网格线、文字被转成轮廓时用 OCR 读刻度（可选依赖 pytesseract；少于 3 个标签不标定）。柱状图（按颜色成组，柱顶为值；类别型 x 轴时只标定 y）。私有 39 篇：22 个坐标框、86 条曲线（61 条两轴标定，19 条只标定 y）。待做：剪切路径（不可见的重复曲线）、无左下角的坐标框（只有一条轴、偏移轴）、坐标轴乘数（×10³ 偏移文本）、柱状图、更多真实论文的点级金标准。
 
 验收标准：
 
@@ -436,7 +436,7 @@ pdfplumber 的 curves/lines/rects 读矢量路径；坐标轴与刻度文字定�
 | ⬜ | [DET-05](#det-05) | pattern.sequence：序列规律性 | M | UND-02 | detector |
 | 🟡 | [DET-06](#det-06) | dup.table_rows：重复行与重复区块 | M | UND-02 | detector |
 | ⬜ | [DET-07](#det-07) | consistency.text_vs_tables | M | UND-01, UND-02 | detector |
-| ⬜ | [DET-08](#det-08) | dup.curves_intra：同文曲线两两比对 | M | EXT-07 | detector |
+| 🟡 | [DET-08](#det-08) | dup.curves_intra：同文曲线两两比对 | M | EXT-07 | detector |
 | ⬜ | [DET-09](#det-09) | dup.images_intra：同文图片查重 | S | EXT-08 | detector |
 | ⬜ | [DET-10](#det-10) | provenance.baseline_tagging | S | UND-02 | detector, provenance |
 | ⬜ | [DET-11](#det-11) | meta.publication_status | S | ACQ-03 | detector |
@@ -655,9 +655,9 @@ min ≤ mean ≤ max；标准差上界的一组不等式（样本/总体两种�
 
 ### DET-08
 
-**dup.curves_intra：同文曲线两两比对** （⬜ todo · 规模 M）
+**dup.curves_intra：同文曲线两两比对** （🟡 partial · 规模 M）
 
-公共网格重采样后逐点比较；阳性对照（同一数据合法画两次）与阴性对照；报告吻合点数。
+公共网格重采样后逐点比较；阳性对照（同一数据合法画两次）与阴性对照；报告吻合点数。 已完成 v1：已标定矢量曲线两两比对（按 x 匹配，容差 1.5 个 PDF 点的分辨率，≥90% 且 ≥5 点吻合）；同一面板内线与其标记不比。私有 39 篇 375 对，0 误报。待做：平移/缩放后的复制、部分区间吻合、跨文档（FP-02）。
 
 验收标准：
 
