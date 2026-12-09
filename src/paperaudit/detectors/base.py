@@ -17,6 +17,9 @@ class DetectorContext:
 
     doc_id: str
     values: list[LedgerValue] = field(default_factory=list)
+    # reconstructed tables (paperaudit.extract.tables.Table); typed loosely to keep the
+    # detector API free of the PDF stack
+    tables: list[Any] = field(default_factory=list)
     config: dict[str, Any] = field(default_factory=dict)
     # capabilities present, e.g. {"values", "metric_labels"}
     available: set[str] = field(default_factory=set)

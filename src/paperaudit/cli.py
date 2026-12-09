@@ -106,10 +106,41 @@ def bench_extract(gold_dir: str | None, as_json: bool) -> None:
 
 
 @main.command("run")
-@click.argument("case_dir", type=click.Path(exists=True))
-def run(case_dir: str) -> None:
-    """Run the pipeline on a case (not yet implemented)."""
-    raise click.ClickException("the pipeline is not implemented yet (milestones M-a → M-d)")
+@click.argument("pdf", type=click.Path(exists=True, dir_okay=False))
+@click.option("--out", "out_dir", type=click.Path(file_okay=False), default=None,
+              help="output directory (default: audit-<pdf stem>)")
+@click.option("--doc-id", default=None, help="document id (default: from the sha256)")
+@click.option("--dpi", default=150, show_default=True, help="resolution of evidence crops")
+@click.option("--no-evidence", is_flag=True, help="skip rendering evidence crops")
+@click.option("--json", "as_json", is_flag=True, help="print a JSON summary")
+def run(pdf: str, out_dir: str | None, doc_id: str | None, dpi: int, no_evidence: bool,
+        as_json: bool) -> None:
+    """Audit one PDF: extract tables, run the T0 detectors, write REPORT.md."""
+    from pathlib import Path
+
+    from .pipeline import run_pdf
+
+    out = Path(out_dir) if out_dir else Path(f"audit-{Path(pdf).stem}")
+    res = run_pdf(pdf, out, doc_id=doc_id, dpi=dpi, evidence=not no_evidence)
+    summary = {
+        "doc_id": res.doc_id,
+        "tables": len(res.tables),
+        "values": len(res.values),
+        "open_findings": len(res.open_findings),
+        "findings": len(res.findings),
+        "runs": {r.detector_id: {"result": r.result.value, "n_tested": r.n_tested,
+                                 "n_candidates": r.n_candidates} for r in res.runs},
+        "report": str(res.report),
+    }
+    if as_json:
+        click.echo(json.dumps(summary, indent=1))
+        return
+    click.echo(f"{res.pdf.name}: {len(res.tables)} tables, {len(res.values)} values, "
+               f"{len(res.open_findings)} open findings")
+    for r in res.runs:
+        click.echo(f"  {r.detector_id:<28} {r.result.value:<22} tested={r.n_tested:<4} "
+                   f"candidates={r.n_candidates}")
+    click.echo(f"report: {res.report}")
 
 
 if __name__ == "__main__":

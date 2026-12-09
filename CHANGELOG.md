@@ -7,6 +7,20 @@
   PyMuPDF, which is AGPL-licensed and would impose copyleft terms on an MIT project.
 
 ### Added
+- End-to-end single-paper slice: `paperaudit run PDF` writes `ledger.sqlite`, `tables.json`,
+  `findings.json`, `logs/audit_run.jsonl`, evidence crops with the anchored cells outlined, and
+  `report/REPORT.md` (coverage table, open findings with direction tags, explained findings,
+  extraction notes; intent assessment left empty).
+- Table cells become ledger values with metric (column, row, or caption if units agree), method
+  and own-method flag (`extract.table_values`).
+- Detectors `recompute.derived` (Average/Mean/Total rows and columns, interval arithmetic,
+  median / geometric-mean / all-rows / truncation alternatives), `stats.constraints`
+  (min ≤ mean ≤ max, SD bound), `dup.table_rows` (identical numeric rows/columns);
+  `range.metric_domain` now runs on table cells and treats a column that is mostly out of domain
+  as a wrong label.
+- Tables: second header line under a rule ("BD-rate (%)  BD-PSNR (dB)"), spanning labels assigned
+  by repetition of the row below/above, partial (cmidrule) rules ignored for header detection,
+  columns defined only by value rows; captions: rows with tabular spacing are not prose.
 - Issue templates (bug, false positive/negative, detector proposal), PR template,
   SECURITY.md, CODE_OF_CONDUCT.md, AGENTS.md / CLAUDE.md for coding agents.
 - Private regression harness (`PAPERAUDIT_PRIVATE_FIXTURES`, `docs/private_fixtures.md`).

@@ -1,0 +1,289 @@
+"""End-to-end single-paper pipeline (design.md §4: M2 → M4 → M5 → M10).
+
+``run_pdf`` takes one PDF and writes, under ``out_dir``::
+
+    ledger.sqlite            documents + values (deterministic extraction only)
+    tables.json              reconstructed tables, cell by cell
+    findings.json            every finding, including explained/benign ones
+    logs/audit_run.jsonl     one record per detector: result, n_tested, coverage limit
+    evidence/F-xxxx_N.png    page crops with the anchored cells outlined
+    report/REPORT.md         human-readable report
+
+No language model is involved at this stage; every finding comes from deterministic code.
+"""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+from collections import Counter
+from dataclasses import asdict, dataclass, field
+from datetime import UTC, datetime
+from decimal import Decimal
+from pathlib import Path
+from typing import Any
+
+from . import __version__, auditlog
+from .detectors import DetectorContext, all_detectors, execute
+from .extract.captions import locate
+from .extract.layout import analyze_document
+from .extract.pdf import PdfDocument, bbox_to_pixels
+from .extract.table_values import all_table_values
+from .extract.tables import Table, extract_tables
+from .ledger import open_ledger
+from .models import DetectorRun, Finding, LedgerValue, Severity, Status
+
+SEVERITY_ORDER = {Severity.critical: 0, Severity.major: 1, Severity.minor: 2, Severity.info: 3}
+OPEN_STATUSES = {Status.candidate, Status.confirmed_inconsistency, Status.insufficient_evidence}
+
+
+@dataclass
+class RunResult:
+    doc_id: str
+    pdf: Path
+    out_dir: Path
+    n_pages: int
+    tables: list[Table]
+    values: list[LedgerValue]
+    runs: list[DetectorRun]
+    findings: list[Finding]
+    layout_notes: list[str] = field(default_factory=list)
+    report: Path | None = None
+
+    @property
+    def open_findings(self) -> list[Finding]:
+        return [f for f in self.findings if f.status in OPEN_STATUSES]
+
+
+def _json_default(o: Any) -> Any:
+    if isinstance(o, Decimal):
+        return str(o)
+    if isinstance(o, Path):
+        return str(o)
+    raise TypeError(type(o).__name__)
+
+
+def run_pdf(pdf: str | Path, out_dir: str | Path, doc_id: str | None = None,
+            dpi: int = 150, evidence: bool = True) -> RunResult:
+    pdf, out = Path(pdf), Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    with PdfDocument(pdf) as doc:
+        doc_id = doc_id or f"D-{doc.sha256[:12]}"
+        layout = analyze_document(doc)
+        located = locate(doc, layout)
+        tables = extract_tables(layout, located, doc)
+        values = all_table_values(doc_id, tables)
+
+        available = {"tables"} if any(t.status == "ok" for t in tables) else set()
+        if values:
+            available.add("values")
+        if any(v.metric for v in values):
+            available.add("metric_labels")
+        ctx = DetectorContext(doc_id=doc_id, values=values, tables=tables, available=available)
+        runs = [execute(factory(), ctx) for factory in all_detectors().values()]
+        findings = [f for r in runs for f in r.findings]
+        findings.sort(key=lambda f: (f.status not in OPEN_STATUSES,
+                                     SEVERITY_ORDER.get(f.severity, 9)))
+
+        layout_notes = [f"p.{i}: {n}" for i, p in enumerate(layout.pages, 1) for n in p.notes]
+        result = RunResult(doc_id=doc_id, pdf=pdf, out_dir=out, n_pages=len(layout.pages),
+                           tables=tables, values=values, runs=runs, findings=findings,
+                           layout_notes=layout_notes)
+
+        _write_ledger(out / "ledger.sqlite", doc_id, doc.sha256, pdf, tables, values)
+        (out / "tables.json").write_text(
+            json.dumps([asdict(t) for t in tables], default=_json_default, indent=1), "utf-8")
+        log = out / "logs" / "audit_run.jsonl"
+        if log.exists():
+            log.unlink()
+        for r in runs:
+            auditlog.append(out, r)
+        if evidence:
+            _write_evidence(doc, out, findings, dpi)
+        (out / "findings.json").write_text(
+            json.dumps([f.model_dump(mode="json") for f in findings], indent=1), "utf-8")
+        result.report = write_report(result, doc.sha256)
+    return result
+
+
+# ───────────────────────────── ledger ─────────────────────────────
+
+def _write_ledger(path: Path, doc_id: str, sha: str, pdf: Path, tables: list[Table],
+                  values: list[LedgerValue]) -> None:
+    if path.exists():
+        path.unlink()
+    conn = open_ledger(path)
+    try:
+        now = datetime.now(UTC).isoformat()
+        conn.execute("INSERT INTO documents (id, role, sha256, source_url, access_status, title, "
+                     "added_at) VALUES (?, 'main', ?, ?, 'inbox', ?, ?)",
+                     (doc_id, sha, str(pdf), pdf.stem, now))
+        rows = []
+        for v in values:
+            table_id, row_key, col_key = _split_locator(v.anchor.locator)
+            rows.append((v.value_id, doc_id, v.anchor.page, json.dumps(v.anchor.bbox), v.raw,
+                         None if v.parsed is None else str(v.parsed), v.decimals, v.unit,
+                         table_id, row_key, col_key, v.method, v.dataset, v.metric,
+                         None if v.is_own_method is None else int(v.is_own_method),
+                         v.data_nature.value, "pdf_table_v1", v.extraction_status))
+        conn.executemany(
+            'INSERT INTO "values" (id, doc_id, page, bbox_json, raw, parsed, decimals, unit, '
+            "table_id, row_key, col_key, method, dataset, metric, is_own_method, data_nature, "
+            "extraction_method, status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
+        conn.commit()
+    except sqlite3.Error:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+def _split_locator(locator: str) -> tuple[str | None, str | None, str | None]:
+    # "Table 3, row 'Ours', col 'PSNR'"
+    import re
+    m = re.match(r"^(.*?), row (['\"])(.*)\2, col (['\"])(.*)\4$", locator)
+    if not m:
+        return None, None, None
+    return m.group(1), m.group(3), m.group(5)
+
+
+# ───────────────────────────── evidence ─────────────────────────────
+
+def _write_evidence(doc: PdfDocument, out: Path, findings: list[Finding], dpi: int) -> None:
+    try:
+        from PIL import Image, ImageDraw
+    except ImportError:          # pragma: no cover - pillow comes with the pdf stack in practice
+        return
+    renders = out / "renders"
+    ev = out / "evidence"
+    ev.mkdir(exist_ok=True)
+    cache: dict[int, Any] = {}
+    for f in findings:
+        paths = []
+        by_page: dict[int, list[Any]] = {}
+        for a in f.anchors:
+            if a.page is not None and a.bbox is not None:
+                by_page.setdefault(a.page, []).append(a.bbox)
+        for i, (page, boxes) in enumerate(sorted(by_page.items())):
+            if page not in cache:
+                cache[page] = Image.open(doc.render(page, dpi, renders)).convert("RGB")
+            img = cache[page].copy()
+            draw = ImageDraw.Draw(img)
+            for b in boxes:
+                x0, y0, x1, y1 = bbox_to_pixels(b, dpi)
+                draw.rectangle((x0 - 2, y0 - 2, x1 + 2, y1 + 2), outline=(220, 0, 0), width=3)
+            ux0 = min(b[0] for b in boxes) - 150
+            ux1 = max(b[2] for b in boxes) + 150
+            uy0 = min(b[1] for b in boxes) - 60
+            uy1 = max(b[3] for b in boxes) + 60
+            w, h = doc.page_size(page)
+            crop = bbox_to_pixels((max(0, ux0), max(0, uy0), min(w, ux1), min(h, uy1)), dpi)
+            name = f"{f.finding_id}_{i}.png"
+            img.crop(crop).save(ev / name)
+            paths.append(f"evidence/{name}")
+        if paths:
+            f.extra["evidence"] = paths
+
+
+# ───────────────────────────── report ─────────────────────────────
+
+def _fmt_finding(f: Finding, heading: str = "###") -> list[str]:
+    where = "; ".join(f"{a.locator} (p.{a.page})" for a in f.anchors) or "—"
+    tags = ", ".join(t.value for t in f.intent_tags) or "none"
+    if f.direction.favors_authors is None:
+        direction = "unknown"
+    else:
+        direction = ("favours the authors" if f.direction.favors_authors
+                     else "against the authors")
+        direction += f" — {f.direction.reason}"
+    lines = [
+        f"{heading} [{f.severity.value}] {f.finding_id} · {f.category.value} · `{f.detector}`",
+        "",
+        f"- **Where:** {where}",
+        f"- **Observed:** {f.observed}",
+        f"- **Expected:** {f.expected or '—'}",
+        f"- **Status:** {f.status.value}; **intent tags:** {tags}; **direction:** {direction}",
+    ]
+    if f.benign_explanations_tried:
+        lines.append(f"- **Benign explanations tried:** {'; '.join(f.benign_explanations_tried)}")
+    if f.missing:
+        lines.append(f"- **Still needed:** {'; '.join(f.missing)}")
+    for p in f.extra.get("evidence", []):
+        lines.append(f"\n![{f.finding_id}](../{p})")
+    lines.append("")
+    return lines
+
+
+def write_report(res: RunResult, sha: str) -> Path:
+    path = res.out_dir / "report" / "REPORT.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    ok_tables = [t for t in res.tables if t.status == "ok"]
+    uncertain = sum(v.extraction_status != "ok" for v in res.values)
+    with_metric = sum(v.metric is not None for v in res.values)
+    open_f = res.open_findings
+    closed_f = [f for f in res.findings if f.status not in OPEN_STATUSES]
+    sev = Counter(f.severity.value for f in open_f)
+    tags = Counter(t.value for f in open_f for t in f.intent_tags)
+
+    L: list[str] = [
+        f"# paper-audit report — {res.pdf.name}",
+        "",
+        f"- document: `{res.doc_id}` · sha256 `{sha[:16]}…` · {res.n_pages} pages",
+        f"- paper-audit {__version__} · {datetime.now(UTC).strftime('%Y-%m-%d %H:%M UTC')}",
+        "",
+        ("> Findings are **candidates produced by deterministic checks**, not verdicts. Each one "
+         "lists what was checked, what benign explanations were tried and what is still needed. "
+         "An extraction error is always a possible cause: compare with the evidence crop."),
+        "",
+        "## Summary",
+        "",
+        (f"- open findings: **{len(open_f)}** "
+         f"({', '.join(f'{k} {v}' for k, v in sorted(sev.items())) or 'none'})"),
+        f"- explained / informational: {len(closed_f)}",
+        ("- direction tags on open findings: "
+         f"{', '.join(f'{k} ×{v}' for k, v in sorted(tags.items())) or 'none'}"),
+        (f"- tables: {len(ok_tables)} reconstructed of {len(res.tables)} located; "
+         f"values: {len(res.values)} ({uncertain} extraction-uncertain, {with_metric} with a "
+         "known metric)"),
+        "",
+        "## Coverage",
+        "",
+        "| detector | result | tested | candidates | scope / reason |",
+        "|---|---|---:|---:|---|",
+    ]
+    for r in res.runs:
+        L.append(f"| `{r.detector_id}` | {r.result.value} | {r.n_tested} | {r.n_candidates} | "
+                 f"{r.coverage_limit} |")
+    L += ["", ("Not run at all in this version: figures/curves, images, references, "
+               "metadata, cross-document checks."), ""]
+
+    L += ["## Open findings", ""]
+    if not open_f:
+        L += ["None at the tested scope.", ""]
+    for f in open_f:
+        L += _fmt_finding(f)
+
+    L += ["## Intent assessment", "",
+          ("Not assessed automatically. The D tags above come from deterministic direction "
+           "rules; P (provenance), R (recurrence) and E (benign explanations exhausted) need the "
+           "provenance and investigation modules and human review."), ""]
+
+    if closed_f:
+        L += ["## Explained or informational", ""]
+        for f in closed_f:
+            where = "; ".join(a.locator for a in f.anchors)
+            why = f.benign_explanations_tried[-1] if f.benign_explanations_tried else ""
+            L.append(f"- [{f.severity.value}] {f.finding_id} `{f.detector}` — {where}: "
+                     f"{f.observed}. {why}")
+        L.append("")
+
+    L += ["## Extraction notes", ""]
+    for t in res.tables:
+        flag = "" if t.status == "ok" else f" — **{t.status}**"
+        L.append(f"- {t.id} (p.{', '.join(map(str, t.pages))}): {len(t.rows)} rows × "
+                 f"{t.n_cols} cols{flag}")
+        L += [f"  - {n}" for n in t.notes]
+    L += [f"- {n}" for n in res.layout_notes]
+    L.append("")
+    path.write_text("\n".join(L), "utf-8")
+    return path
