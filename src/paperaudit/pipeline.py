@@ -172,11 +172,11 @@ def _write_evidence(doc: PdfDocument, out: Path, findings: list[Finding], dpi: i
             for b in boxes:
                 x0, y0, x1, y1 = bbox_to_pixels(b, dpi)
                 draw.rectangle((x0 - 2, y0 - 2, x1 + 2, y1 + 2), outline=(220, 0, 0), width=3)
-            ux0 = min(b[0] for b in boxes) - 150
-            ux1 = max(b[2] for b in boxes) + 150
-            uy0 = min(b[1] for b in boxes) - 60
-            uy1 = max(b[3] for b in boxes) + 60
+            # full width (row label visible) and enough height to reach a typical header
             w, h = doc.page_size(page)
+            ux0, ux1 = 30.0, w - 30.0
+            uy0 = min(b[1] for b in boxes) - 130
+            uy1 = max(b[3] for b in boxes) + 40
             crop = bbox_to_pixels((max(0, ux0), max(0, uy0), min(w, ux1), min(h, uy1)), dpi)
             name = f"{f.finding_id}_{i}.png"
             img.crop(crop).save(ev / name)
