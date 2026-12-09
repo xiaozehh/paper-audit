@@ -7,6 +7,14 @@
   PyMuPDF, which is AGPL-licensed and would impose copyleft terms on an MIT project.
 
 ### Added
+- `extract.curves` (EXT-07): vector plot boxes, major ticks, tick labels (powers of ten with
+  superscripts), linear/log calibration with residuals; line series (segment joining, clipped
+  lines, lines exported as filled outlines), markers (shape groups, triangle centre convention
+  chosen against the line vertices), error bars, legend and grid removal; tick labels drawn as
+  glyph outlines are read by OCR (optional `ocr` extra, ≥3 labels required). Curves go to
+  `curves.json` and the ledger; the report lists figures, panels and axis calibration.
+- Detector `dup.curves_intra`: calibrated curves that carry the same points in different panels
+  or figures.
 - End-to-end single-paper slice: `paperaudit run PDF` writes `ledger.sqlite`, `tables.json`,
   `findings.json`, `logs/audit_run.jsonl`, evidence crops with the anchored cells outlined, and
   `report/REPORT.md` (coverage table, open findings with direction tags, explained findings,

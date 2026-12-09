@@ -20,6 +20,8 @@ class DetectorContext:
     # reconstructed tables (paperaudit.extract.tables.Table); typed loosely to keep the
     # detector API free of the PDF stack
     tables: list[Any] = field(default_factory=list)
+    # vector curves (paperaudit.extract.curves.Curve)
+    curves: list[Any] = field(default_factory=list)
     config: dict[str, Any] = field(default_factory=dict)
     # capabilities present, e.g. {"values", "metric_labels"}
     available: set[str] = field(default_factory=set)

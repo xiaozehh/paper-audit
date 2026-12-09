@@ -105,6 +105,43 @@ class Graphic:
     bbox: BBox
 
 
+def _color(c: Any) -> Any:
+    """Hashable colour: tuples of rounded floats, a rounded gray level, or None."""
+    if c is None:
+        return None
+    if isinstance(c, (list, tuple)):
+        try:
+            return tuple(round(float(v), 3) for v in c)
+        except (TypeError, ValueError):
+            return str(c)
+    try:
+        return round(float(c), 3)
+    except (TypeError, ValueError):
+        return str(c)
+
+
+@dataclass
+class VectorPath:
+    """One painted vector path (line, rect or curve) with its geometry and style.
+
+    ``pts`` are path vertices in page points, origin top-left. ``bezier`` is True if the path has
+    curve segments (circles, smooth markers); then ``pts`` holds only the segment end points.
+    Colours are as reported by pdfminer: a gray level, an RGB/CMYK tuple, or None.
+    """
+
+    kind: str
+    page: int
+    bbox: BBox
+    pts: list[tuple[float, float]]
+    stroke: bool
+    fill: bool
+    stroke_color: Any
+    fill_color: Any
+    linewidth: float
+    dash: Any = None
+    bezier: bool = False
+
+
 @dataclass
 class TextQuality:
     """Signals that the text layer may be unreliable (see design.md §4 M2 gates)."""
@@ -241,6 +278,24 @@ class PdfDocument:
             for o in objs:
                 out.append(Graphic(kind=kind, page=page, bbox=(
                     float(o["x0"]), float(o["top"]), float(o["x1"]), float(o["bottom"]))))
+        return out
+
+    def paths(self, page: int) -> list[VectorPath]:
+        """Every vector path on the page with points and style (images excluded)."""
+        p = self._page(page)
+        out = []
+        for kind, objs in (("line", p.lines), ("rect", p.rects), ("curve", p.curves)):
+            for o in objs:
+                pts = [(float(x), float(y)) for x, y in (o.get("pts") or [])]
+                path = o.get("path") or []
+                out.append(VectorPath(
+                    kind=kind, page=page,
+                    bbox=(float(o["x0"]), float(o["top"]), float(o["x1"]), float(o["bottom"])),
+                    pts=pts, stroke=bool(o.get("stroke")), fill=bool(o.get("fill")),
+                    stroke_color=_color(o.get("stroking_color")),
+                    fill_color=_color(o.get("non_stroking_color")),
+                    linewidth=float(o.get("linewidth") or 0.0), dash=o.get("dash"),
+                    bezier=any(seg and seg[0] == "c" for seg in path)))
         return out
 
     def text(self, page: int) -> str:
