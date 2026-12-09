@@ -7,6 +7,12 @@
   PyMuPDF, which is AGPL-licensed and would impose copyleft terms on an MIT project.
 
 ### Added
+- LLM layer: providers (Anthropic, OpenAI and compatible servers, fake), prompt-hash cache,
+  one task protocol for `api` and `agent-hosted` modes (`paperaudit tasks list/show/submit`),
+  verbatim-quote check. Claim card and table semantics are proposals: they only fill labels
+  the rules left empty and the findings that depend on them require human review.
+- Adjudicator: rules.yaml rules mapped to named functions, applied to every finding.
+- `paperaudit case run` and `paperaudit run --llm …`.
 - `extract.curves` (EXT-07): vector plot boxes, major ticks, tick labels (powers of ten with
   superscripts), linear/log calibration with residuals; line series (segment joining, clipped
   lines, lines exported as filled outlines), markers (shape groups, triangle centre convention

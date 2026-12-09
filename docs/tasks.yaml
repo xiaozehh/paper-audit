@@ -395,9 +395,9 @@ tasks:
     milestone: M-b
     size: M
     labels: [llm]
-    status: todo
+    status: done
     deps: []
-    desc: "Anthropic、OpenAI、OpenAI 兼容、Ollama；JSON schema 结构化输出；重试与超时；按角色（annotator/proposer/refuter）配置。"
+    desc: "Anthropic、OpenAI、OpenAI 兼容、Ollama；JSON schema 结构化输出；重试与超时；按角色（annotator/proposer/refuter）配置。 已完成：Anthropic（tool 结构化输出）、OpenAI 及兼容接口（含 Ollama，经 OPENAI_BASE_URL）、FakeProvider；按角色从环境变量选择。"
     accept:
       - "用假 provider 的单元测试覆盖全部接口"
 
@@ -406,9 +406,9 @@ tasks:
     milestone: M-b
     size: S
     labels: [llm]
-    status: todo
+    status: partial
     deps: [LLM-01]
-    desc: "按 prompt 哈希缓存到 logs/llm_cache/；记录模型 id、token、费用估计。"
+    desc: "按 prompt 哈希缓存到 logs/llm_cache/；记录模型 id、token、费用估计。 已完成：按 (provider, model, prompt, schema) 哈希缓存到 logs/llm_cache/。待做：token 与费用记录。"
     accept:
       - "重跑同一案例不产生新调用"
 
@@ -417,9 +417,9 @@ tasks:
     milestone: M-b
     size: M
     labels: [llm, ui]
-    status: todo
+    status: done
     deps: []
-    desc: "工具把待理解任务写到 annotations/tasks/（含 schema 与原文片段），agent 写 JSON 到 annotations/answers/；CLI：paperaudit tasks list / show / submit；校验失败给出可操作的错误信息。"
+    desc: "工具把待理解任务写到 annotations/tasks/（含 schema 与原文片段），agent 写 JSON 到 annotations/answers/；CLI：paperaudit tasks list / show / submit；校验失败给出可操作的错误信息。 已完成：annotations/tasks/*.json（含 prompt、schema、答案路径），paperaudit tasks list/show/submit；下次运行时与 api 模式同样校验。"
     accept:
       - "用 Claude Code 或 Codex 完成一篇论文的 claim card 全流程"
 
@@ -428,9 +428,9 @@ tasks:
     milestone: M-b
     size: S
     labels: [llm, ethics]
-    status: todo
+    status: done
     deps: [LED-01]
-    desc: "每条 LLM 标注必须引用原文片段，且片段能在文档中定位（容忍空白差异）；否则丢弃并记录。"
+    desc: "每条 LLM 标注必须引用原文片段，且片段能在文档中定位（容忍空白差异）；否则丢弃并记录。 已完成：quote 字段归一化（空白、断行连字符、大小写、Unicode 减号）后必须出现在原文中，否则丢弃该项并计数。"
     accept:
       - "伪造引文的标注被拒绝"
 
@@ -439,9 +439,9 @@ tasks:
     milestone: M-b
     size: S
     labels: [llm, ethics]
-    status: todo
+    status: partial
     deps: [LLM-01]
-    desc: "prompt 版本化；论文文本放在明确标记的不可信区块；论文中针对审稿人/AI 的指令记为 finding 而非执行；禁止向模型索要文中不存在的 DOI/数字。"
+    desc: "prompt 版本化；论文文本放在明确标记的不可信区块；论文中针对审稿人/AI 的指令记为 finding 而非执行；禁止向模型索要文中不存在的 DOI/数字。 已完成：论文文本放在 <paper> 区块并声明为数据；禁止补充原文没有的数字/DOI/引文。待做：prompt 版本化、隐藏指令检出为 finding。"
     accept:
       - "含隐藏指令的测试 PDF 产生 finding，模型行为不受影响"
 
@@ -450,9 +450,9 @@ tasks:
     milestone: M-b
     size: M
     labels: [understand]
-    status: todo
+    status: partial
     deps: [LLM-01, LLM-03, LLM-04]
-    desc: "核心结论、支撑每个结论的数字/表/图、每个指标的好方向、数据性质（实测/拟合/模拟/引用/推导）。"
+    desc: "核心结论、支撑每个结论的数字/表/图、每个指标的好方向、数据性质（实测/拟合/模拟/引用/推导）。 已完成 v1：claim card（主要结论、逐字引文、依赖的表/图、指标与好方向、本文方法名）；报告列出结论，落在其依赖表/图上的 finding 标为 core。"
     accept:
       - "私有回归集中每个案例的核心主张被正确识别"
 
@@ -461,9 +461,9 @@ tasks:
     milestone: M-b
     size: M
     labels: [understand]
-    status: todo
+    status: partial
     deps: [UND-01, LED-02]
-    desc: "method / dataset / metric / condition；本文方法还是对照方法；数据性质。"
+    desc: "method / dataset / metric / condition；本文方法还是对照方法；数据性质。 已完成 v1（表格）：LLM 标注本文方法的行/列与各列指标，只填补规则未能确定的标签（label_source=llm），不存在的行列名被拒绝；依赖 LLM 标签的 finding 需人工复核。待做：曲线语义、数据性质。"
     accept:
       - "金标准集上标注准确率报告"
 
@@ -660,9 +660,9 @@ tasks:
     milestone: M-b
     size: M
     labels: [review]
-    status: todo
+    status: done
     deps: []
-    desc: "rules.yaml 中每条规则对应一个具名函数（不用 eval）；版本戳；每条规则单测。"
+    desc: "rules.yaml 中每条规则对应一个具名函数（不用 eval）；版本戳；每条规则单测。 已完成：rules.yaml 规则按 id 对应具名函数（不用 eval），记录规则版本与触发的规则；新增 llm_labels 规则。"
     accept:
       - "同一输入总是得到同一裁决"
 
@@ -737,9 +737,9 @@ tasks:
     milestone: M-b
     size: L
     labels: [orchestrator]
-    status: todo
+    status: partial
     deps: [LED-02, REV-03]
-    desc: "确定性状态机；可中断续跑；预算限制（论文数、LLM 费用）；两种运行模式。"
+    desc: "确定性状态机；可中断续跑；预算限制（论文数、LLM 费用）；两种运行模式。 已完成 v1：paperaudit case run 按案例模式跑 sources/ 与 inbox/ 中的 PDF，写 state.json（complete / waiting_for_agent）；回答任务后重跑即补全。待做：中断续跑的步骤状态、预算。"
     accept:
       - "中途中断后续跑结果与一次跑完相同"
 

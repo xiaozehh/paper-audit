@@ -56,8 +56,13 @@ paperaudit parse-number "4.2817E + 03"
 paperaudit detectors list
 paperaudit case init my-case --seed 10.xxxx/example
 
-# audit one PDF: tables → ledger → T0 detectors → evidence crops → report/REPORT.md
+# audit one PDF: tables, curves → ledger → T0 detectors → evidence crops → report/REPORT.md
 paperaudit run paper.pdf --out audit-paper
+# with the LLM layer (claims, table semantics); agent-hosted = Claude Code / Codex answers
+paperaudit run paper.pdf --out audit-paper --llm agent-hosted
+paperaudit tasks list audit-paper        # then: tasks show / tasks submit, and rerun
+# a case: put PDFs in cases/my-case/inbox/, then
+paperaudit case run cases/my-case
 ```
 
 ## Roadmap

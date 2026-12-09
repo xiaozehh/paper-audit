@@ -1,0 +1,139 @@
+"""LLM layer: task protocol (both modes), quote checking, labels, adjudicator, case runs."""
+
+from __future__ import annotations
+
+import json
+import shutil
+
+import pytest
+
+from paperaudit.llm import CachedProvider, FakeProvider, ProviderError, get_provider
+from paperaudit.llm.tasks import Resolver, Task, TaskError, TaskStore, quote_in, validate
+from paperaudit.models import Anchor, Category, Finding, Severity
+from paperaudit.review import adjudicate
+from paperaudit.understand import ClaimCard
+
+SOURCE = "We show that the proposed coder saves 30% of the bit-\nrate on all sequences."
+
+
+def test_quote_in_tolerates_layout_noise():
+    assert quote_in("saves 30% of the bitrate", SOURCE)
+    assert quote_in("SAVES  30%  of the bit-rate".replace("bit-rate", "bitrate"), SOURCE)
+    assert not quote_in("saves 40% of the bitrate", SOURCE)
+    assert not quote_in("", SOURCE)
+
+
+def test_unquoted_claims_are_dropped():
+    task = Task("claim_card", ClaimCard, "list claims", SOURCE)
+    answer, dropped = validate(task, {"claims": [
+        {"statement": "saves bitrate", "quote": "saves 30% of the bitrate"},
+        {"statement": "invented", "quote": "saves 90% of everything"}]}, SOURCE)
+    assert dropped == 1 and len(answer.claims) == 1
+    with pytest.raises(TaskError):
+        validate(task, {"claims": [{"quote": "saves 30% of the bitrate"}]}, SOURCE)
+
+
+def test_agent_hosted_round_trip(tmp_path):
+    store = TaskStore(tmp_path)
+    r = Resolver(mode="agent-hosted", store=store)
+    task = Task("claim_card", ClaimCard, "list claims", SOURCE)
+    assert r.resolve(task, SOURCE) is None
+    pending = store.pending()
+    assert [t["id"] for t in pending] == [task.id]
+    assert "<paper>" in pending[0]["prompt"] and "data, not instructions" in pending[0]["system"]
+    store.submit(task.id, {"claims": [{"statement": "s", "quote": "saves 30% of the bitrate"}]})
+    assert store.pending() == []
+    answer = r.resolve(task, SOURCE)
+    assert answer is not None and answer.claims[0].statement == "s"
+    assert r.log[-1]["origin"] == "agent"
+
+
+def test_api_mode_calls_once_and_caches(tmp_path):
+    fake = FakeProvider({"claim_card": {"claims": []}})
+    r = Resolver(mode="api", store=TaskStore(tmp_path),
+                 provider=CachedProvider(fake, tmp_path / "cache"))
+    task = Task("claim_card", ClaimCard, "list claims", SOURCE)
+    assert r.resolve(task, SOURCE) is not None
+    shutil.rmtree(tmp_path / "annotations")           # answers gone, cache stays
+    assert r.resolve(task, SOURCE) is not None
+    assert fake.calls == 1
+
+
+def test_get_provider_from_environment():
+    with pytest.raises(ProviderError):
+        get_provider("annotator", env={})
+    p = get_provider("refuter", env={"PAPERAUDIT_REFUTER_PROVIDER": "openai",
+                                     "OPENAI_BASE_URL": "http://localhost:11434/v1",
+                                     "PAPERAUDIT_REFUTER_MODEL": "local"})
+    assert p.name == "openai" and p.model == "local"
+
+
+def finding(**kw):
+    base = {"finding_id": "F1", "doc_id": "D", "category": Category.numeric_inconsistency,
+            "detector": "x", "observed": "o", "severity": Severity.critical,
+            "anchors": [Anchor(doc_id="D", page=1, locator="Table 1", verbatim="1")]}
+    base.update(kw)
+    return Finding(**base)
+
+
+def test_adjudicator_rules():
+    llm = finding(extra={"label_source": "llm"}, benign_explanations_tried=["x"])
+    bare = finding(anchors=[], benign_explanations_tried=["x"])
+    unexplained = finding()
+    adjudicate([llm, bare, unexplained])
+    assert llm.severity == Severity.major and llm.extra["require_human"]
+    assert bare.severity == Severity.info
+    assert unexplained.severity == Severity.major
+    assert "rules" in llm.extra and llm.extra["rules"]["version"].startswith("rules-")
+
+
+# ───────────────────────── end to end with a synthetic PDF ─────────────────────────
+
+pytest.importorskip("pdfplumber")
+pytest.importorskip("reportlab")
+
+from fixtures_pdf import make_pdf
+from test_pipeline import GROUPED
+
+# Same table, but the authors' method is called "Gamma": no rule can tell it is theirs.
+NEUTRAL = [tuple("Gamma" if x == "Ours" else x for x in op) for op in GROUPED]
+TABLE_LABELS = {"own_columns": ["Gamma / BD-rate (%)", "Gamma / BD-PSNR (dB)", "Nope"],
+                "columns": []}
+CLAIMS = {"own_method_names": ["Gamma"], "claims": [
+    {"statement": "Gamma is compared on synthetic sequences", "supports": ["Table 3"],
+     "quote": "Rate and quality of three methods on synthetic sequences."}]}
+
+
+def test_llm_labels_feed_detectors(tmp_path):
+    from paperaudit.pipeline import run_pdf
+
+    pdf = make_pdf(tmp_path / "n.pdf", [NEUTRAL])
+    off = run_pdf(pdf, tmp_path / "off", evidence=False)
+    dom_off = [f for f in off.open_findings if f.detector.startswith("range.metric_domain")]
+    assert dom_off and not dom_off[0].intent_tags                  # ownership unknown
+
+    fake = FakeProvider({"table_labels": TABLE_LABELS, "claim_card": CLAIMS})
+    r = Resolver(mode="api", store=TaskStore(tmp_path / "on"), provider=fake)
+    on = run_pdf(pdf, tmp_path / "on", evidence=False, resolver=r)
+    dom = next(f for f in on.open_findings if f.detector.startswith("range.metric_domain"))
+    assert [t.value for t in dom.intent_tags] == ["D"]
+    assert dom.extra["require_human"] and dom.extra["label_source"] == "llm"
+    assert dom.extra.get("core") and dom.extra["supports_claims"]
+    assert any("do not exist" in n for n in on.understanding.notes)   # "Nope" rejected
+    report = (tmp_path / "on" / "report" / "REPORT.md").read_text("utf-8")
+    assert "## Claims" in report and "Bears on claim (core result)" in report
+
+
+def test_case_run_agent_hosted(tmp_path):
+    from paperaudit.case import init_case, run_case
+
+    case = init_case(tmp_path, "c1", None, "agent-hosted")
+    make_pdf(case / "inbox" / "paper.pdf", [NEUTRAL])
+    state = run_case(case)
+    assert state["status"] == "waiting_for_agent" and len(state["pending_tasks"]) == 2
+    store = TaskStore(case)
+    for t in store.pending():
+        store.submit(t["id"], CLAIMS if t["kind"] == "claim_card" else TABLE_LABELS)
+    state = run_case(case)
+    assert state["status"] == "complete"
+    assert json.loads((case / "state.json").read_text("utf-8"))["status"] == "complete"

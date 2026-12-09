@@ -1,5 +1,5 @@
 # Adjudicator rules (design.md §4 M9). Deterministic; versioned.
-version: rules-v0
+version: rules-v1
 rules:
   - id: no_anchor
     when: "len(anchors) == 0 or any(a.verbatim == '' for a in anchors)"
@@ -18,4 +18,8 @@ rules:
     then: {max_severity: minor}
   - id: p_strong_requires_e
     when: "'P' in intent_tags and 'E' not in intent_tags"
+    then: {max_severity: major, require_human: true}
+  - id: llm_labels
+    # the metric or own-method label behind this finding was proposed by an LLM
+    when: "extra.get('label_source') == 'llm'"
     then: {max_severity: major, require_human: true}
