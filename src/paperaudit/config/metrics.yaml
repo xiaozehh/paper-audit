@@ -61,7 +61,8 @@ metrics:
     better: higher
     note: "energy conversion efficiency cannot exceed 100% (check definition: EQE with multiplication can)"
   p-value:
-    aliases: ["p", "p value"]
+    # never a bare "p": it also names power, pressure, momentum, probabilities in %, ...
+    aliases: ["p value", "p-val"]
     unit: ""
     min: 0
     max: 1

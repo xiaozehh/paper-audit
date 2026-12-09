@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen_tasks_md.py` 从 `docs/tasks.yaml` 生成，请勿手改。
 > 修改任务请编辑 `docs/tasks.yaml`，然后重新生成。
 
-共 103 项：✅ 已完成 14 · 🟡 部分完成 7 · ⬜ 未开始 82
+共 103 项：✅ 已完成 14 · 🟡 部分完成 13 · ⬜ 未开始 76
 
 规模：S ≤ 1 天 · M 2–4 天 · L ≥ 1 周
 
@@ -429,12 +429,12 @@ pdfplumber 的 curves/lines/rects 读矢量路径；坐标轴与刻度文字定�
 | ⬜ | [UND-03](#und-03) | 实验身份抽取 | M | UND-02 | understand |
 | ⬜ | [UND-04](#und-04) | 指标本体检查 | S | UND-02 | understand, domain |
 | ✅ | [DET-00](#det-00) | range.metric_domain | S | — | detector |
-| ⬜ | [DET-01](#det-01) | recompute.derived：派生量重算 | M | UND-02 | detector |
+| 🟡 | [DET-01](#det-01) | recompute.derived：派生量重算 | M | UND-02 | detector |
 | ⬜ | [DET-02](#det-02) | physics.bounds：物理与资源约束引擎 | M | UND-02 | detector, domain |
-| ⬜ | [DET-03](#det-03) | stats.constraints：统计约束 | M | UND-02 | detector |
+| 🟡 | [DET-03](#det-03) | stats.constraints：统计约束 | M | UND-02 | detector |
 | ⬜ | [DET-04](#det-04) | pattern.grid：网格指纹 | M | UND-02 | detector |
 | ⬜ | [DET-05](#det-05) | pattern.sequence：序列规律性 | M | UND-02 | detector |
-| ⬜ | [DET-06](#det-06) | dup.table_rows：重复行与重复区块 | M | UND-02 | detector |
+| 🟡 | [DET-06](#det-06) | dup.table_rows：重复行与重复区块 | M | UND-02 | detector |
 | ⬜ | [DET-07](#det-07) | consistency.text_vs_tables | M | UND-01, UND-02 | detector |
 | ⬜ | [DET-08](#det-08) | dup.curves_intra：同文曲线两两比对 | M | EXT-07 | detector |
 | ⬜ | [DET-09](#det-09) | dup.images_intra：同文图片查重 | S | EXT-08 | detector |
@@ -447,12 +447,12 @@ pdfplumber 的 curves/lines/rects 读矢量路径；坐标轴与刻度文字定�
 | ⬜ | [REV-04](#rev-04) | 人工分诊 CLI | M | REV-03 | review, ui |
 | ⬜ | [SYN-01](#syn-01) | Root cause 合并 | M | REV-03 | synthesis |
 | ⬜ | [SYN-02](#syn-02) | 意图维度与方向统计 | M | SYN-01 | synthesis |
-| ⬜ | [SYN-03](#syn-03) | REPORT.md 与 report.json | M | SYN-02 | synthesis, docs |
-| ⬜ | [SYN-04](#syn-04) | 证据包 | M | SYN-03, LED-03 | synthesis |
+| 🟡 | [SYN-03](#syn-03) | REPORT.md 与 report.json | M | SYN-02 | synthesis, docs |
+| 🟡 | [SYN-04](#syn-04) | 证据包 | M | SYN-03, LED-03 | synthesis |
 | ⬜ | [SYN-05](#syn-05) | 索取原始数据信件草稿 | S | SYN-03 | synthesis, ethics, good-first-issue |
 | ⬜ | [ORC-01](#orc-01) | 编排状态机 | L | LED-02, REV-03 | orchestrator |
 | 🟡 | [ORC-02](#orc-02) | 审计日志接入 | S | ORC-01 | orchestrator |
-| ⬜ | [ORC-03](#orc-03) | paperaudit run：单篇端到端 | M | ORC-01, SYN-03 | orchestrator, ui |
+| 🟡 | [ORC-03](#orc-03) | paperaudit run：单篇端到端 | M | ORC-01, SYN-03 | orchestrator, ui |
 
 ### LLM-01
 
@@ -570,9 +570,9 @@ sample / material / instrument / distance / temperature / date / run，写入 id
 
 ### DET-01
 
-**recompute.derived：派生量重算** （⬜ todo · 规模 M）
+**recompute.derived：派生量重算** （🟡 partial · 规模 M）
 
-均值、SD、比值、百分比、汇总行、排名（含并列）、由分量反算的派生量；舍入区间算术；报告值与重算值的方向。
+均值、SD、比值、百分比、汇总行、排名（含并列）、由分量反算的派生量；舍入区间算术；报告值与重算值的方向。 已完成 v1：Average/Mean/Total/Sum 汇总行与汇总列，区间算术，空单元格（/、—）跳过，中位数/几何平均/全表均值/截断四种良性解释，方向标签。待做：比值、百分比、排名、SD 复算。
 
 验收标准：
 
@@ -595,9 +595,9 @@ sample / material / instrument / distance / temperature / date / run，写入 id
 
 ### DET-03
 
-**stats.constraints：统计约束** （⬜ todo · 规模 M）
+**stats.constraints：统计约束** （🟡 partial · 规模 M）
 
-min ≤ mean ≤ max；标准差上界的一组不等式（样本/总体两种定义）；p 值可达性；卡方/t 检验复算；全部带舍入区间。
+min ≤ mean ≤ max；标准差上界的一组不等式（样本/总体两种定义）；p 值可达性；卡方/t 检验复算；全部带舍入区间。 已完成 v1：min/mean/median/max/SD 组（按表头前缀或连续行），顺序约束与 SD ≤ (max−min)/√2。待做：p 值可达性、卡方/t 检验复算、样本/总体两种 SD 定义。
 
 验收标准：
 
@@ -631,9 +631,9 @@ min ≤ mean ≤ max；标准差上界的一组不等式（样本/总体两种�
 
 ### DET-06
 
-**dup.table_rows：重复行与重复区块** （⬜ todo · 规模 M）
+**dup.table_rows：重复行与重复区块** （🟡 partial · 规模 M）
 
-表内、跨表按实验条件对齐后的重复行与连续重复区块；用表内确定性关系做反证；同条件合理复报单独标记；按 root cause 合并。
+表内、跨表按实验条件对齐后的重复行与连续重复区块；用表内确定性关系做反证；同条件合理复报单独标记；按 root cause 合并。 已完成 v1：表内与跨表完全相同的数值行（≥3 个信息量足够的单元格）、表内相同列；同标签记为 explained_benign。待做：按实验条件对齐、连续重复区块、root cause 合并。
 
 验收标准：
 
@@ -785,9 +785,9 @@ D / D- / P / G / R / E 标签；按 root cause 统计有利与不利于作者的
 
 ### SYN-03
 
-**REPORT.md 与 report.json** （⬜ todo · 规模 M）
+**REPORT.md 与 report.json** （🟡 partial · 规模 M）
 
-章节：已证实的矛盾 / 可疑信号 / 方向统计 / 已排除与已解释 / 筛查过的论文（含干净的）/ 未执行的检查 / 是否故意（留空）。中英文。
+章节：已证实的矛盾 / 可疑信号 / 方向统计 / 已排除与已解释 / 筛查过的论文（含干净的）/ 未执行的检查 / 是否故意（留空）。中英文。 已完成 v1：REPORT.md（摘要、覆盖表、open findings、意图评估留空、已解释项、抽取备注）。待做：report.json、中文版、筛查过的论文列表。
 
 验收标准：
 
@@ -797,9 +797,9 @@ D / D- / P / G / R / E 标签；按 root cause 统计有利与不利于作者的
 
 ### SYN-04
 
-**证据包** （⬜ todo · 规模 M）
+**证据包** （🟡 partial · 规模 M）
 
-页面截图并高亮锚点区域、CSV、所用脚本与配置、sha256 清单、仅供个人核查的声明。
+页面截图并高亮锚点区域、CSV、所用脚本与配置、sha256 清单、仅供个人核查的声明。 已完成 v1：页面截图裁切并以红框标出锚点单元格。待做：CSV、脚本与配置快照、sha256 清单、声明。
 
 验收标准：
 
@@ -835,7 +835,7 @@ D / D- / P / G / R / E 标签；按 root cause 统计有利与不利于作者的
 
 **审计日志接入** （🟡 partial · 规模 S）
 
-已有 auditlog.append。待做：每个 detector 记录 n_tested、n_candidates、耗时；降级与撤回事件。
+已有 auditlog.append。待做：每个 detector 记录 n_tested、n_candidates、耗时；降级与撤回事件。 已完成：每个 detector 记录 result、n_tested、n_candidates（只计 open）、耗时、coverage_limit。待做：降级与撤回事件。
 
 验收标准：
 
@@ -845,9 +845,9 @@ D / D- / P / G / R / E 标签；按 root cause 统计有利与不利于作者的
 
 ### ORC-03
 
-**paperaudit run：单篇端到端** （⬜ todo · 规模 M）
+**paperaudit run：单篇端到端** （🟡 partial · 规模 M）
 
-从 DOI 或 PDF 到报告。
+从 DOI 或 PDF 到报告。 已完成 v1：paperaudit run PDF（版面 → 表格 → ledger → T0 检测器 → 证据 → REPORT.md）。待做：从 DOI 开始、接入编排状态机与 LLM 层。
 
 验收标准：
 

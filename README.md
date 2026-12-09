@@ -55,6 +55,9 @@ pytest
 paperaudit parse-number "4.2817E + 03"
 paperaudit detectors list
 paperaudit case init my-case --seed 10.xxxx/example
+
+# audit one PDF: tables → ledger → T0 detectors → evidence crops → report/REPORT.md
+paperaudit run paper.pdf --out audit-paper
 ```
 
 ## Roadmap

@@ -170,6 +170,53 @@ def _header_texts(line: Line, cols: list[tuple[float, float]], gap: float) -> li
     return texts
 
 
+def _has_value(line: Line, gap: float) -> bool:
+    return any(_is_number_token(_join_sign(" ".join(w.text for w in ph)))
+               for ph in _phrases(line, gap)[1:])
+
+
+def _regroup_spans(lines: list[Line], header_rows: list[list[str]],
+                   cols: list[tuple[float, float]], gap: float) -> None:
+    """Assign spanning header phrases by repetition of the row below/above them.
+
+    "UPS 3D-HEVC Ours UPS 3D-HEVC Ours" under (or over) "BD-rate (%)  BD-PSNR (dB)" means two
+    groups of three columns. Spanning labels are often left-aligned, so centre distance alone
+    can hand the third column of the first group to the second label; repetition is the
+    stronger cue. Only applied when the k spanning phrases fall one into each chunk.
+    """
+    for i, line in enumerate(lines):
+        all_phrases = _phrases(line, gap)
+        for j, other in enumerate(header_rows):
+            if j == i:
+                continue
+            filled = [c for c, t in enumerate(other) if t]
+            if not filled or filled != list(range(filled[0], filled[-1] + 1)):
+                continue
+            lo, hi = cols[filled[0]][0] - gap, cols[filled[-1]][1] + gap
+            # only phrases over the repeated block; a row label ("Sequence") stays where it is
+            phrases = [ph for ph in all_phrases
+                       if lo <= (ph[0].bbox[0] + ph[-1].bbox[2]) / 2 <= hi]
+            k = len(phrases)
+            seq = [other[c].lower() for c in filled]
+            if k < 2 or len(seq) % k or len(seq) // k < 2:
+                continue
+            p = len(seq) // k
+            if any(seq[t * p:(t + 1) * p] != seq[:p] for t in range(k)):
+                continue
+            chunks = [filled[t * p:(t + 1) * p] for t in range(k)]
+            if not all(cols[chunk[0]][0] - gap <= (ph[0].bbox[0] + ph[-1].bbox[2]) / 2
+                       <= cols[chunk[-1]][1] + gap
+                       for ph, chunk in zip(phrases, chunks, strict=True)):
+                continue
+            for c in filled:
+                header_rows[i][c] = ""
+            for ph, chunk in zip(phrases, chunks, strict=True):
+                text = " ".join(w.text for w in ph)
+                for c in chunk:
+                    header_rows[i][c] = text
+            break
+
+
 def _union(boxes: list[BBox]) -> BBox | None:
     if not boxes:
         return None
@@ -242,6 +289,12 @@ def build_table(words: list[Word], table_id: str, caption: str, page: int,
     data_idx = [i for i, r in enumerate(rows) if _is_data_row(r, gap)]
     body_start = _rule_header_end(rows, rules or [])
     if body_start is not None:
+        # A text-only row right under the rule whose phrases are not in the label column is a
+        # second header row (e.g. "BD-rate (%)   BD-PSNR (dB)" under the method names).
+        left = min(w.bbox[0] for w in words)
+        while (body_start < len(rows) - 1 and not _has_value(rows[body_start], gap)
+               and all(ph[0].bbox[0] > left + 2 * gap for ph in _phrases(rows[body_start], gap))):
+            body_start += 1
         # A rule marks the end of the header; the body runs to the last rule below it (rows
         # under that rule are footnotes) or to the last data row.
         below = [y for y in (rules or []) if y > rows[body_start].bbox[1]]
@@ -259,13 +312,32 @@ def build_table(words: list[Word], table_id: str, caption: str, page: int,
                      rows=[], status="not_tabular",
                      notes=["no row where most cells are numbers"])
 
+    # Text-only rows at the top of the body with nothing in the label column are sub-headers
+    # ("GFLOPs (G)  Acc. (%)  GFLOPs (G)  Acc. (%)" under dataset names).
+    left = min(w.bbox[0] for w in words)
+
+    def subheader(i: int) -> bool:
+        phrases = _phrases(rows[i], gap)
+        return (not _has_value(rows[i], gap) and len(phrases) >= 2
+                and all(ph[0].bbox[0] > left + 2 * gap for ph in phrases)) or (
+            # a label spanning two header lines ("Method") followed by a sub-header row
+            not _has_value(rows[i], gap) and len(phrases) == 1 and i + 1 < len(rows)
+            and not _has_value(rows[i + 1], gap) and len(_phrases(rows[i + 1], gap)) >= 2)
+
+    while len(data_idx) > 1 and subheader(data_idx[0]):
+        data_idx = data_idx[1:]
     first, last = data_idx[0], data_idx[-1]
     body = rows[first:last + 1]
-    cols = _column_intervals([rows[i] for i in data_idx], gap)
+    # columns come from rows that hold values; text-only rows (group labels, spanning
+    # sub-headers inside the body) would bridge neighbouring columns
+    defining = [rows[i] for i in data_idx if _is_data_row(rows[i], gap)] or \
+        [rows[i] for i in data_idx]
+    cols = _column_intervals(defining, gap)
     n = len(cols)
 
     # header: rows above the first data row
     header_rows = [_header_texts(r, cols, gap) for r in rows[:first]]
+    _regroup_spans(rows[:first], header_rows, cols, gap)
     columns = []
     for i in range(n):
         parts: list[str] = []
@@ -402,18 +474,37 @@ def _words_in(region: BBox, words: list[Word], exclude: BBox | None) -> list[Wor
     return out
 
 
-def _rules_in(region: BBox, graphics: list[Graphic]) -> list[float]:
+def _rules_in(region: BBox, graphics: list[Graphic], min_cover: float = 0.85) -> list[float]:
+    """Heights of horizontal rules that span (almost) the whole table.
+
+    Rules are drawn as lines, thin rectangles or flat curves, sometimes in segments; segments at
+    the same height are merged. Partial rules (``\\cmidrule`` under a spanning header) do not
+    separate header from body and are left out.
+    """
     x0, top, x1, bottom = region
     width = x1 - x0
-    out: list[float] = []
+    found: list[tuple[float, list[tuple[float, float]]]] = []
     for g in graphics:
         gx0, gt, gx1, gb = g.bbox
-        # rules are drawn as lines, thin rectangles or flat curves, sometimes in segments
-        if g.kind != "image" and gb - gt < 2.0 and gx1 - gx0 > 0.15 * width \
-                and top - 3 <= gt <= bottom + 3:
-            y = (gt + gb) / 2
-            if not any(abs(y - o) < 1.5 for o in out):
-                out.append(y)
+        if g.kind == "image" or gb - gt >= 2.0 or not top - 3 <= gt <= bottom + 3:
+            continue
+        y = (gt + gb) / 2
+        for fy, segs in found:
+            if abs(y - fy) < 1.5:
+                segs.append((gx0, gx1))
+                break
+        else:
+            found.append((y, [(gx0, gx1)]))
+    out = []
+    for y, segs in found:
+        covered, end = 0.0, x0
+        for a, b in sorted(segs):
+            a, b = max(a, end), min(b, x1)
+            if b > a:
+                covered += b - a
+                end = b
+        if covered >= min_cover * width:
+            out.append(y)
     return sorted(out)
 
 

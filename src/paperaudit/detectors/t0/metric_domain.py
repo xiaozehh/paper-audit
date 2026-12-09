@@ -14,6 +14,7 @@ for the reviewer to address.
 
 from __future__ import annotations
 
+import re
 import uuid
 from decimal import Decimal
 from functools import lru_cache
@@ -47,6 +48,11 @@ def load_metrics() -> dict[str, dict]:
     return index
 
 
+def _column(value_id: str) -> str:
+    """'doc:Table 3:r4c2' → 'doc:Table 3:c2' (values without a table position stay apart)."""
+    return re.sub(r":r\d+c(\d+)$", r":c\1", value_id)
+
+
 @register
 class MetricDomain:
     id = "range.metric_domain.v1"
@@ -60,6 +66,11 @@ class MetricDomain:
     def run(self, ctx: DetectorContext) -> DetectorRun:
         metrics = load_metrics()
         tested, findings = 0, []
+        hits_by_col: dict[str, list[Finding]] = {}
+        size_by_col: dict[str, int] = {}
+        for v in ctx.values:
+            if v.metric and v.extraction_status == "ok":
+                size_by_col[_column(v.value_id)] = size_by_col.get(_column(v.value_id), 0) + 1
         for v in ctx.values:
             if not v.metric or v.parsed is None or v.extraction_status != "ok":
                 continue
@@ -90,7 +101,7 @@ class MetricDomain:
                 tags.append(IntentTag.D if good_for_authors else IntentTag.D_neg)
 
             bound = f"≥ {spec['min']}" if below else f"≤ {spec['max']}"
-            findings.append(Finding(
+            finding = (Finding(
                 finding_id=f"F-{uuid.uuid4().hex[:8]}",
                 doc_id=v.doc_id,
                 category=Category.numeric_inconsistency,
@@ -106,11 +117,28 @@ class MetricDomain:
                 missing=["confirm column metric and sign convention",
                          "confirm cell extraction against page render"],
             ))
+            findings.append(finding)
+            hits_by_col.setdefault(_column(v.value_id), []).append(finding)
+
+        # Most of a column outside the domain means the label is wrong (another quantity or a
+        # percent/fraction mix-up), not that the values are impossible.
+        for col, hits in hits_by_col.items():
+            n = size_by_col.get(col, 0)
+            if n >= 3 and len(hits) > 0.5 * n:
+                for f in hits:
+                    f.status = Status.explained_benign
+                    f.severity = Severity.info
+                    f.intent_tags = []
+                    f.benign_explanations_tried.append(
+                        f"{len(hits)} of {n} values in this column are outside the domain: "
+                        "the metric label is probably wrong for this column")
+        findings.sort(key=lambda f: f.status != Status.candidate)
+        open_ = [f for f in findings if f.status == Status.candidate]
         return DetectorRun(
             run_id=uuid.uuid4().hex[:12], document_id=ctx.doc_id, detector_id=self.id,
             tier=self.tier,
-            result=Status.candidate if findings else Status.pass_at_tested_scope,
-            n_tested=tested, n_candidates=len(findings),
+            result=Status.candidate if open_ else Status.pass_at_tested_scope,
+            n_tested=tested, n_candidates=len(open_),
             coverage_limit="values with a metric label known to metrics.yaml",
             findings=findings,
         )

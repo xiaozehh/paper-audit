@@ -132,6 +132,10 @@ def is_prose(line: Line, column_width: float, body_size: float) -> bool:
     x0, _, x1, _ = line.bbox
     if x1 - x0 < PROSE_MIN_WIDTH * column_width:
         return False
+    # tabular spacing: a header row of words ("Alpha   Beta   Ours") is not prose
+    gaps = [b.bbox[0] - a.bbox[2] for a, b in pairwise(words)]
+    if gaps and max(gaps) > 2.5 * body_size:
+        return False
     text = line.text
     letters = sum(ch.isalpha() for ch in text)
     numeric = sum(bool(re.search(r"\d", w.text)) for w in words)
