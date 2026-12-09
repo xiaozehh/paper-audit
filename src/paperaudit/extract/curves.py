@@ -98,7 +98,7 @@ class Curve:
     y_scale: str | None
     x_res: float | None
     y_res: float | None
-    status: str = "ok"                  # ok | uncalibrated
+    status: str = "ok"                  # ok | y_only (categorical x) | uncalibrated
     notes: list[str] = field(default_factory=list)
     # for kind "errorbars": data-space (low, high) of each bar along its own direction
     bars: list[tuple[float, float]] | None = None
@@ -570,6 +570,17 @@ def _axis_from_glyphs(axis: Axis, box: BBox, segs: list[Seg],
 
 # ───────────────────────────── series ─────────────────────────────
 
+def _rect_like(p: VectorPath) -> bool:
+    """An axis-aligned rectangle, drawn as a rect or as a closed 4-corner polyline."""
+    if p.kind == "rect":
+        return True
+    if p.bezier or not 4 <= len(p.pts) <= 5:
+        return False
+    xs = {round(q[0], 1) for q in p.pts}
+    ys = {round(q[1], 1) for q in p.pts}
+    return len(xs) == 2 and len(ys) == 2
+
+
 def _is_marker(p: VectorPath) -> bool:
     w, h = p.bbox[2] - p.bbox[0], p.bbox[3] - p.bbox[1]
     if w > MARKER_MAX_PT or h > MARKER_MAX_PT or max(w, h) < 0.5:
@@ -606,13 +617,21 @@ def _outline_width(p: VectorPath) -> float | None:
 
 
 def _centerline(p: VectorPath) -> list[tuple[float, float]]:
-    """Centre line of a filled line outline: the outline runs out along one side and back along
-    the other, so point i pairs with point n−1−i."""
+    """Points along a line exported as its filled outline.
+
+    The outline runs out along one side of the line and back along the other; the two sides
+    need not have the same vertices (joins add points on the outer side), so pairing vertices
+    across sides is unreliable. One side is used instead: from the start to the vertex farthest
+    from it. Each point is then within half the line width of the true line.
+    """
     pts = p.pts[:-1] if math.dist(p.pts[0], p.pts[-1]) < 0.3 else list(p.pts)
-    n = len(pts)
-    half = n // 2
-    return [((pts[i][0] + pts[n - 1 - i][0]) / 2, (pts[i][1] + pts[n - 1 - i][1]) / 2)
-            for i in range(half)]
+    far = max(range(len(pts)), key=lambda i: math.dist(pts[0], pts[i]))
+    side = pts[:far + 1]
+    out: list[tuple[float, float]] = []
+    for q in side:
+        if not out or math.dist(q, out[-1]) > 0.05:
+            out.append(q)
+    return out
 
 
 def _style(p: VectorPath) -> tuple[Any, ...]:
@@ -660,7 +679,8 @@ def extract_box_curves(paths: list[VectorPath], box: BBox, axes_paths: set[int],
     lines: dict[tuple[Any, ...], list[list[tuple[float, float]]]] = {}
     # marker centres: (bounding-box centre, vertex mean); they differ for asymmetric shapes
     markers: dict[tuple[Any, ...], list[tuple[tuple[float, float], tuple[float, float]]]] = {}
-    n_grid = n_legend = n_clipped = n_tiny = n_outline = 0
+    n_grid = n_legend = n_clipped = n_tiny = n_outline = n_bar_borders = 0
+    bars_by_colour: dict[Any, list[BBox]] = {}
     for i, p in enumerate(paths):
         if i in axes_paths:
             continue
@@ -687,6 +707,12 @@ def extract_box_curves(paths: list[VectorPath], box: BBox, axes_paths: set[int],
         if p.fill and not p.stroke and not p.bezier and len(p.pts) >= 8 and \
                 max(pw, ph) > MARKER_MAX_PT:
             width = _outline_width(p)
+            axis_aligned = all(abs(a[0] - b[0]) < 0.3 or abs(a[1] - b[1]) < 0.3
+                               for a, b in pairwise(p.pts))
+            if width is not None and width < 2.0 and axis_aligned and pw <= 20 and \
+                    abs(p.bbox[3] - box[3]) < 2:
+                n_bar_borders += 1     # the border of a bar, drawn as a filled frame
+                continue
             if width is not None and width < 2.0:
                 lines.setdefault((p.fill_color, round(width, 2), "outline"), []).append(
                     _centerline(p))
@@ -695,6 +721,12 @@ def extract_box_curves(paths: list[VectorPath], box: BBox, axes_paths: set[int],
         if _thin(p):
             if pw > 0.9 * bw or ph > 0.9 * bh:
                 n_grid += 1
+            continue
+        if _rect_like(p) and pw >= 2 and ph >= 2 and (
+                max(pw, ph) > MARKER_MAX_PT or abs(p.bbox[3] - box[3]) < 2):
+            # a bar: its value is the edge away from the baseline (top for vertical bars)
+            bars_by_colour.setdefault(p.fill_color if p.fill else p.stroke_color,
+                                      []).append(p.bbox)
             continue
         if _is_marker(p):
             if max(pw, ph) < 1.5:
@@ -728,8 +760,10 @@ def extract_box_curves(paths: list[VectorPath], box: BBox, axes_paths: set[int],
     if n_clipped:
         notes.append(f"{n_clipped} lines extend past the axes; only points inside were kept")
     if n_outline:
-        notes.append(f"{n_outline} lines drawn as filled outlines; centre lines estimated "
+        notes.append(f"{n_outline} lines drawn as filled outlines; one edge used "
                      "(± half the line width)")
+    if n_bar_borders:
+        notes.append(f"{n_bar_borders} bar borders ignored")
     if n_tiny:
         notes.append(f"{n_tiny} closed paths smaller than 1.5 pt ignored")
 
@@ -738,11 +772,13 @@ def extract_box_curves(paths: list[VectorPath], box: BBox, axes_paths: set[int],
     def add(kind: str, style: dict[str, Any], pts: list[tuple[float, float]]) -> None:
         k = len(curves)
         calibrated = x_axis.scale is not None and y_axis.scale is not None
+        y_only = not calibrated and y_axis.scale is not None
         points = None
-        if calibrated:
+        if calibrated or y_only:
             points = []
             for x, y in pts:
-                vx, vy = x_axis.value(x), y_axis.value(y)
+                vx = x_axis.value(x) if calibrated else x      # page x on a categorical axis
+                vy = y_axis.value(y)
                 assert vx is not None and vy is not None
                 points.append((vx, vy))
         mid = pts[len(pts) // 2]
@@ -750,8 +786,10 @@ def extract_box_curves(paths: list[VectorPath], box: BBox, axes_paths: set[int],
             id=f"{figure}:p{panel}:c{k}", figure=figure, page=page, panel=panel, kind=kind,
             style=style, pts_pdf=pts, points=points, x_scale=x_axis.scale, y_scale=y_axis.scale,
             x_res=x_axis.resolution(mid[0]), y_res=y_axis.resolution(mid[1]),
-            status="ok" if calibrated else "uncalibrated",
-            notes=[] if calibrated else [*x_axis.notes, *y_axis.notes]))
+            status="ok" if calibrated else "y_only" if y_only else "uncalibrated",
+            notes=([] if calibrated else
+                   ["x is a page coordinate (axis not calibrated)", *x_axis.notes] if y_only
+                   else [*x_axis.notes, *y_axis.notes])))
 
     # Error bars: one style drawing ≥3 straight two-point segments in the same direction. Caps
     # are short segments whose midpoint sits on an end of a perpendicular segment.
@@ -794,6 +832,22 @@ def extract_box_curves(paths: list[VectorPath], box: BBox, axes_paths: set[int],
         for pl in _join(polylines):
             if len(pl) >= 2:
                 add("line", {"stroke": style[0], "linewidth": style[1], "dash": style[2]}, pl)
+
+    # bar charts: one series per colour; a bar's point is the middle of its far edge
+    for colour, rects in bars_by_colour.items():
+        distinct: list[BBox] = []
+        for r in sorted(rects):
+            if all(_iou(r, u) < 0.9 for u in distinct):
+                distinct.append(r)
+        if len(distinct) < 2:
+            continue
+        base_bottom = sum(abs(r[3] - box[3]) < 1.5 for r in distinct)
+        base_left = sum(abs(r[0] - box[0]) < 1.5 for r in distinct)
+        if base_left > base_bottom:        # horizontal bars grow from the left axis
+            bar_pts = [(r[2], (r[1] + r[3]) / 2) for r in distinct]
+        else:
+            bar_pts = [((r[0] + r[2]) / 2, r[1]) for r in distinct]
+        add("bars", {"fill": colour}, sorted(bar_pts))
 
     # Asymmetric markers (triangles): plotting tools disagree on whether the data point is the
     # bounding-box centre (matplotlib) or the vertex mean (some others). Use the convention under
@@ -880,14 +934,33 @@ def _join(polylines: list[list[tuple[float, float]]]) -> list[list[tuple[float, 
 # ───────────────────────────── entry point ─────────────────────────────
 
 def _tick_and_edge_paths(segs: list[Seg], box: BBox, near: float = 1.0) -> set[int]:
-    """Paths drawing ticks on any side of the box, or the box edges themselves."""
+    """Paths drawing ticks on any side of the box, or the box edges themselves.
+
+    A tick is a path that is a single short segment touching a box side (a bar's short side
+    is part of a four-sided path and does not count). A frame edge is a segment along a side
+    that covers at least half of it (a bar standing on the axis does not).
+    """
+    per_path: dict[int, int] = {}
+    for s in segs:
+        per_path[s.path] = per_path.get(s.path, 0) + 1
+    x0, top, x1, bottom = box
     out = set()
     for s in segs:
-        if s.vertical and min(abs(s.y0 - box[3]), abs(s.y1 - box[3]), abs(s.y0 - box[1]),
-                              abs(s.y1 - box[1])) <= near and s.length <= TICK_MAX_PT or s.horizontal and min(abs(s.x0 - box[0]), abs(s.x1 - box[0]), abs(s.x0 - box[2]),
-                                  abs(s.x1 - box[2])) <= near and s.length <= TICK_MAX_PT or s.length > TICK_MAX_PT and (
-                (s.horizontal and min(abs(s.y0 - box[1]), abs(s.y0 - box[3])) <= near) or
-                (s.vertical and min(abs(s.x0 - box[0]), abs(s.x0 - box[2])) <= near)):
+        single = per_path[s.path] == 1
+        if single and s.length <= TICK_MAX_PT:
+            if s.vertical and min(abs(s.y0 - bottom), abs(s.y1 - bottom), abs(s.y0 - top),
+                                  abs(s.y1 - top)) <= near:
+                out.add(s.path)
+                continue
+            if s.horizontal and min(abs(s.x0 - x0), abs(s.x1 - x0), abs(s.x0 - x1),
+                                    abs(s.x1 - x1)) <= near:
+                out.add(s.path)
+                continue
+        along_h = s.horizontal and s.length >= 0.5 * (x1 - x0) and \
+            min(abs(s.y0 - top), abs(s.y0 - bottom)) <= near
+        along_v = s.vertical and s.length >= 0.5 * (bottom - top) and \
+            min(abs(s.x0 - x0), abs(s.x0 - x1)) <= near
+        if along_h or along_v:
             out.add(s.path)
     return out
 

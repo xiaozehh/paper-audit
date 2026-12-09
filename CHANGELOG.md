@@ -10,7 +10,8 @@
 - `extract.curves` (EXT-07): vector plot boxes, major ticks, tick labels (powers of ten with
   superscripts), linear/log calibration with residuals; line series (segment joining, clipped
   lines, lines exported as filled outlines), markers (shape groups, triangle centre convention
-  chosen against the line vertices), error bars, legend and grid removal; tick labels drawn as
+  chosen against the line vertices), bar charts (value at the bar end; categorical x leaves
+  only y calibrated), error bars, legend and grid removal; tick labels drawn as
   glyph outlines are read by OCR (optional `ocr` extra, ≥3 labels required). Curves go to
   `curves.json` and the ledger; the report lists figures, panels and axis calibration.
 - Detector `dup.curves_intra`: calibrated curves that carry the same points in different panels

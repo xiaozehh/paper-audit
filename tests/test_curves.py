@@ -158,3 +158,25 @@ def test_dup_curves_intra(tmp_path):
     assert all(p == (" panel 0", " panel 1") for p in locs)
     # panel 0 {line, markers} × panel 1 {green line, markers}; the reversed red line matches none
     assert len(run.findings) == 4
+
+
+def test_bar_chart_values_with_categorical_x(tmp_path):
+    heights = {"A": [61.0, 43.5, 31.0], "B": [78.5, 65.0, 54.0]}
+    fig, ax = plt.subplots(figsize=(4, 3))
+    idx = np.arange(3)
+    ax.bar(idx - 0.2, heights["A"], 0.4, label="A", edgecolor="k")
+    ax.bar(idx + 0.2, heights["B"], 0.4, label="B", edgecolor="k")
+    ax.set_xticks(idx)
+    ax.set_xticklabels(["small", "medium", "large"])
+    ax.legend()
+    fig.savefig(tmp_path / "bars.pdf")
+    plt.close(fig)
+
+    fc = extract(tmp_path / "bars.pdf")
+    bars = [c for c in fc.curves if c.kind == "bars"]
+    assert len(bars) == 2
+    assert all(c.status == "y_only" for c in bars)     # categorical x: page coordinates
+    got = sorted(sorted(round(y, 1) for _, y in c.points) for c in bars)
+    want = sorted(sorted(v) for v in heights.values())
+    for g, w in zip(got, want, strict=True):
+        assert all(abs(a - b) < 0.5 for a, b in zip(g, w, strict=True)), (g, w)
