@@ -36,10 +36,10 @@ MAIN = [
     ("line", 56, 178, 420, 178),
     *prose_lines(200, 6),
     ("text", 56, 300, "References"),
-    ("text", 56, 316, "[1] A. Synth, Coding synthetic signals, J. Synth. Res. 2020. "
-                      "doi:10.5555/synth.0001"),
-    ("text", 56, 330, "[2] B. Synth, Faster synthetic coding, J. Synth. Res. 2021. "
-                      "doi:10.5555/synth.0002"),
+    ("text", 56, 316, ("[1] A. Synth, Coding synthetic signals, J. Synth. Res. 2020. "
+                       "doi:10.5555/synth.0001")),
+    ("text", 56, 330, ("[2] B. Synth, Faster synthetic coding, J. Synth. Res. 2021. "
+                       "doi:10.5555/synth.0002")),
     ("text", 56, 344, "[3] C. Synth, An unrelated synthetic study, J. Synth. Res. 2019."),
 ]
 
