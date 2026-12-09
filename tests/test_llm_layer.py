@@ -92,9 +92,8 @@ def test_adjudicator_rules():
 pytest.importorskip("pdfplumber")
 pytest.importorskip("reportlab")
 
-from fixtures_pdf import make_pdf  # noqa: E402
-
-from test_pipeline import GROUPED  # noqa: E402
+from fixtures_pdf import make_pdf
+from test_pipeline import GROUPED
 
 # Same table, but the authors' method is called "Gamma": no rule can tell it is theirs.
 NEUTRAL = [tuple("Gamma" if x == "Ours" else x for x in op) for op in GROUPED]
@@ -116,7 +115,7 @@ def test_llm_labels_feed_detectors(tmp_path):
     fake = FakeProvider({"table_labels": TABLE_LABELS, "claim_card": CLAIMS})
     r = Resolver(mode="api", store=TaskStore(tmp_path / "on"), provider=fake)
     on = run_pdf(pdf, tmp_path / "on", evidence=False, resolver=r)
-    dom = [f for f in on.open_findings if f.detector.startswith("range.metric_domain")][0]
+    dom = next(f for f in on.open_findings if f.detector.startswith("range.metric_domain"))
     assert [t.value for t in dom.intent_tags] == ["D"]
     assert dom.extra["require_human"] and dom.extra["label_source"] == "llm"
     assert dom.extra.get("core") and dom.extra["supports_claims"]
