@@ -168,6 +168,83 @@ def set_run(case_dir: str) -> None:
 
 
 @main.group()
+def investigate() -> None:
+    """Expand from the seed paper to its authors' other work, with human gates."""
+
+
+def _http(case_dir: str) -> Any:
+    import os
+    from pathlib import Path
+
+    from .acquire.http import HttpClient
+
+    return HttpClient(Path(case_dir) / "logs" / "http",
+                      mailto=os.environ.get("PAPERAUDIT_MAILTO"))
+
+
+def _seed(case_dir: str, doi: str | None) -> str:
+    from pathlib import Path
+
+    import yaml
+
+    seed = doi or yaml.safe_load((Path(case_dir) / "case.yaml").read_text("utf-8")).get("seed")
+    if not seed:
+        raise click.ClickException("no seed DOI: pass --doi or set seed: in case.yaml")
+    return str(seed)
+
+
+@investigate.command("authors")
+@click.argument("case_dir", type=click.Path(exists=True, file_okay=False))
+@click.option("--doi", default=None, help="seed DOI (default: seed in case.yaml)")
+def inv_authors(case_dir: str, doi: str | None) -> None:
+    """Step 1: list the seed's authors; confirm the ones to follow in authors.yaml."""
+    from pathlib import Path
+
+    from .investigate.expand import seed_work, write_authors
+
+    path = write_authors(Path(case_dir), seed_work(_seed(case_dir, doi), _http(case_dir)))
+    click.echo(f"wrote {path}: set confirmed: true for the authors to follow, then run "
+               f"`paperaudit investigate candidates {case_dir}`")
+
+
+@investigate.command("candidates")
+@click.argument("case_dir", type=click.Path(exists=True, file_okay=False))
+@click.option("--doi", default=None)
+@click.option("--budget", default=15, show_default=True, help="max works to add")
+def inv_candidates(case_dir: str, doi: str | None, budget: int) -> None:
+    """Step 2: candidate works of the confirmed authors, ranked with reasons."""
+    from pathlib import Path
+
+    from .investigate.expand import seed_work, write_candidates
+
+    http = _http(case_dir)
+    try:
+        cands = write_candidates(Path(case_dir), seed_work(_seed(case_dir, doi), http), http,
+                                 budget)
+    except ValueError as e:
+        raise click.ClickException(str(e)) from e
+    click.echo(f"{len(cands)} candidates in investigate/candidates.md; select in "
+               f"candidates.yaml, then `paperaudit investigate fetch {case_dir}`")
+
+
+@investigate.command("fetch")
+@click.argument("case_dir", type=click.Path(exists=True, file_okay=False))
+def inv_fetch(case_dir: str) -> None:
+    """Step 3: get the selected works (open copies) into corpus/; log expansion edges."""
+    import os
+    from pathlib import Path
+
+    from .investigate.expand import fetch_selected
+
+    try:
+        out = fetch_selected(Path(case_dir), _http(case_dir), os.environ.get("PAPERAUDIT_MAILTO"))
+    except ValueError as e:
+        raise click.ClickException(str(e)) from e
+    click.echo(f"{len(out['fetched'])} fetched into corpus/, {len(out['missing'])} listed in "
+               f"investigate/needs.md; then `paperaudit set run {case_dir}`")
+
+
+@main.group()
 def tasks() -> None:
     """LLM tasks for agent-hosted mode (the agent answers them)."""
 

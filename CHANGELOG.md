@@ -7,6 +7,12 @@
   PyMuPDF, which is AGPL-licensed and would impose copyleft terms on an MIT project.
 
 ### Added
+- `paperaudit investigate authors / candidates / fetch`: seed authors → human confirmation →
+  ranked candidate works with same-person tiers and reasons → human selection (budget) → open
+  copies into `corpus/`, expansion edges logged with triggers.
+- `consistency.text_vs_tables` v1: a text number equal to a recomputed summary marks the
+  printed summary as a probable misprint (benign evidence); claim numbers found in no table are
+  flagged for review.
 - Paper sets (`paperaudit set add/run`): each paper audited, then compared pairwise (table rows,
   rare numbers, calibrated curves) with P questions answered from citations and labels, and a
   recurrence table (detectors with hits in ≥2 papers are marked R) in `CORPUS.md`.
