@@ -127,6 +127,46 @@ def case_run(case_dir: str) -> None:
         click.echo("complete")
 
 
+@main.group("set")
+def paper_set() -> None:
+    """A hand-picked set of papers compared with each other (author/group follow-up)."""
+
+
+@paper_set.command("add")
+@click.argument("case_dir", type=click.Path(exists=True, file_okay=False))
+@click.argument("pdfs", nargs=-1, type=click.Path(exists=True))
+def set_add(case_dir: str, pdfs: tuple[str, ...]) -> None:
+    """Copy PDFs (or every PDF in a folder) into the case's corpus/."""
+    import shutil
+    from pathlib import Path
+
+    dest = Path(case_dir) / "corpus"
+    dest.mkdir(exist_ok=True)
+    n = 0
+    for p in map(Path, pdfs):
+        for f in sorted(p.glob("*.pdf")) if p.is_dir() else [p]:
+            shutil.copy2(f, dest / f.name)
+            n += 1
+    click.echo(f"{n} PDF(s) in {dest}")
+
+
+@paper_set.command("run")
+@click.argument("case_dir", type=click.Path(exists=True, file_okay=False))
+def set_run(case_dir: str) -> None:
+    """Audit every PDF in corpus/ (plus the case's main paper) and compare them."""
+    from pathlib import Path
+
+    from .case import case_pdfs
+    from .fingerprint.corpus import run_set
+
+    d = Path(case_dir)
+    pdfs = sorted((d / "corpus").glob("*.pdf"))
+    main_pdfs = case_pdfs(d)[:1]
+    summary = run_set(main_pdfs + [p for p in pdfs if p.name not in {m.name for m in main_pdfs}],
+                      d / "work" / "set")
+    click.echo(json.dumps(summary, indent=1))
+
+
 @main.group()
 def tasks() -> None:
     """LLM tasks for agent-hosted mode (the agent answers them)."""

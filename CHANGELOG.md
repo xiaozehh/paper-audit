@@ -7,6 +7,9 @@
   PyMuPDF, which is AGPL-licensed and would impose copyleft terms on an MIT project.
 
 ### Added
+- Paper sets (`paperaudit set add/run`): each paper audited, then compared pairwise (table rows,
+  rare numbers, calibrated curves) with P questions answered from citations and labels, and a
+  recurrence table (detectors with hits in ≥2 papers are marked R) in `CORPUS.md`.
 - One-hop provenance in `paperaudit case run`: numbered reference lists, citation markers in
   table rows/columns, cited papers from `inbox/` (matched by DOI or title) or an open copy
   (Unpaywall), baseline numbers looked up in the cited tables: copied / misassigned_rows /
