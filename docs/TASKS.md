@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen_tasks_md.py` 从 `docs/tasks.yaml` 生成，请勿手改。
 > 修改任务请编辑 `docs/tasks.yaml`，然后重新生成。
 
-共 103 项：✅ 已完成 20 · 🟡 部分完成 27 · ⬜ 未开始 56
+共 103 项：✅ 已完成 21 · 🟡 部分完成 32 · ⬜ 未开始 50
 
 规模：S ≤ 1 天 · M 2–4 天 · L ≥ 1 周
 
@@ -15,7 +15,7 @@
 | M-a 获取与抽取 | 能把一篇论文可靠地变成带锚点的账本数据；抽取准确率有基准 | 21 | 7 |
 | M-b 单篇深审 | 对一篇论文端到端跑出 findings 与报告（api 与 agent-hosted 两种模式） | 34 | 5 |
 | M-c 溯源与跨文档 | 单跳溯源 + 手动指定论文集的跨文档指纹比对 + P 维度判定 | 15 | 1 |
-| M-d 扩展调查与界面 | 人工把关的作者/课题组扩展；本地 Web 界面 | 8 | 0 |
+| M-d 扩展调查与界面 | 人工把关的作者/课题组扩展；本地 Web 界面 | 8 | 1 |
 | M-e 高级检测器 | 位图数字化、时间序列叠加、局部图片匹配、代码审查、物理对照 | 8 | 0 |
 | M-f 评估与发布 | 独立测试集评估，发布 v0.1.0 | 8 | 0 |
 
@@ -435,7 +435,7 @@ pdfplumber 的 curves/lines/rects 读矢量路径；坐标轴与刻度文字定�
 | ⬜ | [DET-04](#det-04) | pattern.grid：网格指纹 | M | UND-02 | detector |
 | ⬜ | [DET-05](#det-05) | pattern.sequence：序列规律性 | M | UND-02 | detector |
 | 🟡 | [DET-06](#det-06) | dup.table_rows：重复行与重复区块 | M | UND-02 | detector |
-| ⬜ | [DET-07](#det-07) | consistency.text_vs_tables | M | UND-01, UND-02 | detector |
+| 🟡 | [DET-07](#det-07) | consistency.text_vs_tables | M | UND-01, UND-02 | detector |
 | 🟡 | [DET-08](#det-08) | dup.curves_intra：同文曲线两两比对 | M | EXT-07 | detector |
 | ⬜ | [DET-09](#det-09) | dup.images_intra：同文图片查重 | S | EXT-08 | detector |
 | ⬜ | [DET-10](#det-10) | provenance.baseline_tagging | S | UND-02 | detector, provenance |
@@ -643,9 +643,9 @@ min ≤ mean ≤ max；标准差上界的一组不等式（样本/总体两种�
 
 ### DET-07
 
-**consistency.text_vs_tables** （⬜ todo · 规模 M）
+**consistency.text_vs_tables** （🟡 partial · 规模 M）
 
-摘要、正文、结论中的数字逐个对回表格和图；比较方向性陈述（如'更低'）与表格实际。
+摘要、正文、结论中的数字逐个对回表格和图；比较方向性陈述（如'更低'）与表格实际。 已完成 v1：摘要/结论中的数字若等于汇总行的重算值而表格印的是另一个数，则在汇总 finding 上记良性解释（排印错误）并降为 minor；有 claim card 时，结论引文中的数字在表格值与重算值中都找不到则记为待查（insufficient_evidence）。待做：方向性陈述（更低/更高）、图中数值。
 
 验收标准：
 
@@ -1063,20 +1063,20 @@ XRD/XPS/TDS 积分与单位、位错密度公式、热物性合理范围、工�
 
 | | ID | 任务 | 规模 | 依赖 | 标签 |
 |---|---|---|---|---|---|
-| ⬜ | [INV-01](#inv-01) | 作者消歧 | L | ACQ-01 | investigate, ethics |
-| ⬜ | [INV-02](#inv-02) | 作者确认流程 | S | INV-01 | investigate, ui, ethics |
-| ⬜ | [INV-03](#inv-03) | 候选论文检索与排序 | M | INV-02, PRV-01 | investigate |
-| ⬜ | [INV-04](#inv-04) | 扩展边与人工勾选 | M | INV-03 | investigate, ui |
-| ⬜ | [INV-05](#inv-05) | 停止规则与预算 | S | INV-04 | investigate |
+| 🟡 | [INV-01](#inv-01) | 作者消歧 | L | ACQ-01 | investigate, ethics |
+| ✅ | [INV-02](#inv-02) | 作者确认流程 | S | INV-01 | investigate, ui, ethics |
+| 🟡 | [INV-03](#inv-03) | 候选论文检索与排序 | M | INV-02, PRV-01 | investigate |
+| 🟡 | [INV-04](#inv-04) | 扩展边与人工勾选 | M | INV-03 | investigate, ui |
+| 🟡 | [INV-05](#inv-05) | 停止规则与预算 | S | INV-04 | investigate |
 | ⬜ | [INV-06](#inv-06) | PI 对照流程（X5） | M | INV-04 | investigate |
 | ⬜ | [UI-01](#ui-01) | 本地 Web 界面 | L | REV-04, INV-04 | ui |
 | ⬜ | [UI-02](#ui-02) | 比对视图 | M | UI-01 | ui |
 
 ### INV-01
 
-**作者消歧** （⬜ todo · 规模 L）
+**作者消歧** （🟡 partial · 规模 L）
 
-OpenAlex 作者、ORCID、单位、合作者网络；分为 高置信 / 待确认 / 大概率非本人，并给出理由。
+OpenAlex 作者、ORCID、单位、合作者网络；分为 高置信 / 待确认 / 大概率非本人，并给出理由。 已完成 v1：按 ORCID（Crossref）、OpenAlex 作者 id（需 key）或姓名（低置信）找作品；同一人分层 high / check / unlikely（ORCID、共同合作者、共同单位），只用于排序，最终由人确认。
 
 验收标准：
 
@@ -1086,9 +1086,9 @@ OpenAlex 作者、ORCID、单位、合作者网络；分为 高置信 / 待确�
 
 ### INV-02
 
-**作者确认流程** （⬜ todo · 规模 S）
+**作者确认流程** （✅ done · 规模 S）
 
-必须由人确认；确认结果与依据写入报告。
+必须由人确认；确认结果与依据写入报告。 已完成：investigate/authors.yaml 中 confirmed: true 才会扩展，否则报错。
 
 验收标准：
 
@@ -1098,9 +1098,9 @@ OpenAlex 作者、ORCID、单位、合作者网络；分为 高置信 / 待确�
 
 ### INV-03
 
-**候选论文检索与排序** （⬜ todo · 规模 M）
+**候选论文检索与排序** （🟡 partial · 规模 M）
 
-按作者、引用、被引检索；排序：同设备/样品/数据集 > 被引为基线 > 同方法谱系 > 同作者其他方向；显示预计规模与费用。
+按作者、引用、被引检索；排序：同设备/样品/数据集 > 被引为基线 > 同方法谱系 > 同作者其他方向；显示预计规模与费用。 已完成 v1：按共同合作者、标题词重合、单位、年份打分并给出理由，输出 candidates.md / .yaml。待做：引用/被引关系、设备与数据集。
 
 验收标准：
 
@@ -1110,9 +1110,9 @@ OpenAlex 作者、ORCID、单位、合作者网络；分为 高置信 / 待确�
 
 ### INV-04
 
-**扩展边与人工勾选** （⬜ todo · 规模 M）
+**扩展边与人工勾选** （🟡 partial · 规模 M）
 
-每次扩展记录触发规则（X1–X6）、理由、结果；需人工批准。
+每次扩展记录触发规则（X1–X6）、理由、结果；需人工批准。 已完成 v1：candidates.yaml 中 selected: true 的作品才获取（开放副本进 corpus/，其余进 needs.md），每条扩展写入 expansion_edge.jsonl（触发规则 X1/X4、理由、人工批准）。
 
 验收标准：
 
@@ -1122,9 +1122,9 @@ OpenAlex 作者、ORCID、单位、合作者网络；分为 高置信 / 待确�
 
 ### INV-05
 
-**停止规则与预算** （⬜ todo · 规模 S）
+**停止规则与预算** （🟡 partial · 规模 S）
 
-前作链到头、连续 N 篇干净、离开设备/方法谱系、只剩原始数据能回答；达到即停止并说明。
+前作链到头、连续 N 篇干净、离开设备/方法谱系、只剩原始数据能回答；达到即停止并说明。 已完成：预算上限（默认 15，超出需显式提高）。待做：停止规则。
 
 验收标准：
 

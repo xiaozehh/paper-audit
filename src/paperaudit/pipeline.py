@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__, auditlog
-from .detectors import DetectorContext, all_detectors, execute
+from .detectors import DetectorContext, all_detectors, execute, text_tables
 from .extract.captions import locate
 from .extract.curves import FigureCurves, extract_curves
 from .extract.layout import analyze_document
@@ -37,6 +37,7 @@ from .llm.tasks import Resolver
 from .models import DetectorRun, Finding, LedgerValue, Severity, Status
 from .review import adjudicate
 from .understand import Understanding, apply_labels, understand
+from .understand.core import document_text
 
 SEVERITY_ORDER = {Severity.critical: 0, Severity.major: 1, Severity.minor: 2, Severity.info: 3}
 OPEN_STATUSES = {Status.candidate, Status.confirmed_inconsistency, Status.insufficient_evidence}
@@ -101,7 +102,10 @@ def run_pdf(pdf: str | Path, out_dir: str | Path, doc_id: str | None = None,
         ctx = DetectorContext(doc_id=doc_id, values=values, tables=tables, curves=curve_list,
                               available=available)
         runs = [execute(factory(), ctx) for factory in all_detectors().values()]
-        findings = adjudicate([f for r in runs for f in r.findings])
+        findings = [f for r in runs for f in r.findings]
+        findings += text_tables.apply(doc_id, document_text(layout), values, findings,
+                                      u.claim_card)
+        findings = adjudicate(findings)
         _link_claims(findings, u)
         findings.sort(key=lambda f: (f.status not in OPEN_STATUSES,
                                      SEVERITY_ORDER.get(f.severity, 9)))

@@ -572,9 +572,9 @@ tasks:
     milestone: M-b
     size: M
     labels: [detector]
-    status: todo
+    status: partial
     deps: [UND-01, UND-02]
-    desc: "摘要、正文、结论中的数字逐个对回表格和图；比较方向性陈述（如'更低'）与表格实际。"
+    desc: "摘要、正文、结论中的数字逐个对回表格和图；比较方向性陈述（如'更低'）与表格实际。 已完成 v1：摘要/结论中的数字若等于汇总行的重算值而表格印的是另一个数，则在汇总 finding 上记良性解释（排印错误）并降为 minor；有 claim card 时，结论引文中的数字在表格值与重算值中都找不到则记为待查（insufficient_evidence）。待做：方向性陈述（更低/更高）、图中数值。"
     accept:
       - "正文'SD 更低'而表格更高的合成案例被检出"
 
@@ -871,9 +871,9 @@ tasks:
     milestone: M-d
     size: L
     labels: [investigate, ethics]
-    status: todo
+    status: partial
     deps: [ACQ-01]
-    desc: "OpenAlex 作者、ORCID、单位、合作者网络；分为 高置信 / 待确认 / 大概率非本人，并给出理由。"
+    desc: "OpenAlex 作者、ORCID、单位、合作者网络；分为 高置信 / 待确认 / 大概率非本人，并给出理由。 已完成 v1：按 ORCID（Crossref）、OpenAlex 作者 id（需 key）或姓名（低置信）找作品；同一人分层 high / check / unlikely（ORCID、共同合作者、共同单位），只用于排序，最终由人确认。"
     accept:
       - "同名不同人的合成案例不会被归到同一作者"
 
@@ -882,9 +882,9 @@ tasks:
     milestone: M-d
     size: S
     labels: [investigate, ui, ethics]
-    status: todo
+    status: done
     deps: [INV-01]
-    desc: "必须由人确认；确认结果与依据写入报告。"
+    desc: "必须由人确认；确认结果与依据写入报告。 已完成：investigate/authors.yaml 中 confirmed: true 才会扩展，否则报错。"
     accept:
       - "未确认的作者不会触发任何扩展"
 
@@ -893,9 +893,9 @@ tasks:
     milestone: M-d
     size: M
     labels: [investigate]
-    status: todo
+    status: partial
     deps: [INV-02, PRV-01]
-    desc: "按作者、引用、被引检索；排序：同设备/样品/数据集 > 被引为基线 > 同方法谱系 > 同作者其他方向；显示预计规模与费用。"
+    desc: "按作者、引用、被引检索；排序：同设备/样品/数据集 > 被引为基线 > 同方法谱系 > 同作者其他方向；显示预计规模与费用。 已完成 v1：按共同合作者、标题词重合、单位、年份打分并给出理由，输出 candidates.md / .yaml。待做：引用/被引关系、设备与数据集。"
     accept:
       - "排序理由可见"
 
@@ -904,9 +904,9 @@ tasks:
     milestone: M-d
     size: M
     labels: [investigate, ui]
-    status: todo
+    status: partial
     deps: [INV-03]
-    desc: "每次扩展记录触发规则（X1–X6）、理由、结果；需人工批准。"
+    desc: "每次扩展记录触发规则（X1–X6）、理由、结果；需人工批准。 已完成 v1：candidates.yaml 中 selected: true 的作品才获取（开放副本进 corpus/，其余进 needs.md），每条扩展写入 expansion_edge.jsonl（触发规则 X1/X4、理由、人工批准）。"
     accept:
       - "expansion_edge.jsonl 完整"
 
@@ -915,9 +915,9 @@ tasks:
     milestone: M-d
     size: S
     labels: [investigate]
-    status: todo
+    status: partial
     deps: [INV-04]
-    desc: "前作链到头、连续 N 篇干净、离开设备/方法谱系、只剩原始数据能回答；达到即停止并说明。"
+    desc: "前作链到头、连续 N 篇干净、离开设备/方法谱系、只剩原始数据能回答；达到即停止并说明。 已完成：预算上限（默认 15，超出需显式提高）。待做：停止规则。"
     accept:
       - "停止原因写入报告"
 
