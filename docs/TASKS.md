@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen_tasks_md.py` 从 `docs/tasks.yaml` 生成，请勿手改。
 > 修改任务请编辑 `docs/tasks.yaml`，然后重新生成。
 
-共 103 项：✅ 已完成 19 · 🟡 部分完成 23 · ⬜ 未开始 61
+共 103 项：✅ 已完成 20 · 🟡 部分完成 27 · ⬜ 未开始 56
 
 规模：S ≤ 1 天 · M 2–4 天 · L ≥ 1 周
 
@@ -14,7 +14,7 @@
 | M0 基础设施 | 仓库、CI、协作规范、私有回归测试框架就绪 | 9 | 7 |
 | M-a 获取与抽取 | 能把一篇论文可靠地变成带锚点的账本数据；抽取准确率有基准 | 21 | 7 |
 | M-b 单篇深审 | 对一篇论文端到端跑出 findings 与报告（api 与 agent-hosted 两种模式） | 34 | 5 |
-| M-c 溯源与跨文档 | 单跳溯源 + 手动指定论文集的跨文档指纹比对 + P 维度判定 | 15 | 0 |
+| M-c 溯源与跨文档 | 单跳溯源 + 手动指定论文集的跨文档指纹比对 + P 维度判定 | 15 | 1 |
 | M-d 扩展调查与界面 | 人工把关的作者/课题组扩展；本地 Web 界面 | 8 | 0 |
 | M-e 高级检测器 | 位图数字化、时间序列叠加、局部图片匹配、代码审查、物理对照 | 8 | 0 |
 | M-f 评估与发布 | 独立测试集评估，发布 v0.1.0 | 8 | 0 |
@@ -864,12 +864,12 @@ D / D- / P / G / R / E 标签；按 root cause 统计有利与不利于作者的
 | 🟡 | [PRV-01](#prv-01) | 参考文献解析与被引来源定位 | M | ACQ-01, EXT-02 | provenance |
 | 🟡 | [PRV-02](#prv-02) | 被引原表获取与单元格匹配 | L | PRV-01, DET-10, ACQ-06 | provenance |
 | ⬜ | [PRV-03](#prv-03) | 共享数据前作检测 | M | UND-03, PRV-01 | provenance |
-| ⬜ | [FP-01](#fp-01) | 精确数字指纹索引 | M | LED-02 | fingerprint |
-| ⬜ | [FP-02](#fp-02) | 曲线指纹索引 | L | EXT-07 | fingerprint |
-| ⬜ | [FP-03](#fp-03) | 表格行指纹索引 | M | LED-02 | fingerprint |
+| 🟡 | [FP-01](#fp-01) | 精确数字指纹索引 | M | LED-02 | fingerprint |
+| 🟡 | [FP-02](#fp-02) | 曲线指纹索引 | L | EXT-07 | fingerprint |
+| 🟡 | [FP-03](#fp-03) | 表格行指纹索引 | M | LED-02 | fingerprint |
 | ⬜ | [FP-04](#fp-04) | 图片指纹索引 | M | EXT-08 | fingerprint |
-| ⬜ | [FP-05](#fp-05) | P 维度判定 | M | FP-01, FP-02, UND-03 | fingerprint, review |
-| ⬜ | [FP-06](#fp-06) | 手动论文集模式 | S | FP-01 | fingerprint, ui |
+| 🟡 | [FP-05](#fp-05) | P 维度判定 | M | FP-01, FP-02, UND-03 | fingerprint, review |
+| ✅ | [FP-06](#fp-06) | 手动论文集模式 | S | FP-01 | fingerprint, ui |
 | ⬜ | [DOM-01](#dom-01) | 领域包：时频传递与精密测量 | M | DET-02 | domain |
 | ⬜ | [DOM-02](#dom-02) | 领域包：视频编码与显示 | S | DET-02 | domain |
 | ⬜ | [DOM-03](#dom-03) | 领域包：机器学习评测 | M | DET-01 | domain |
@@ -915,9 +915,9 @@ D / D- / P / G / R / E 标签；按 root cause 统计有利与不利于作者的
 
 ### FP-01
 
-**精确数字指纹索引** （⬜ todo · 规模 M）
+**精确数字指纹索引** （🟡 partial · 规模 M）
 
-(raw, 有效位数) 索引；过滤 ≤2 位有效数字与常见常数；同组论文强制两两比对。
+(raw, 有效位数) 索引；过滤 ≤2 位有效数字与常见常数；同组论文强制两两比对。 已完成 v1：论文集内两两比对 ≥4 位有效数字的共享数字（行匹配之外 ≥3 个才报）。待做：常见常数过滤、全库索引。
 
 验收标准：
 
@@ -927,9 +927,9 @@ D / D- / P / G / R / E 标签；按 root cause 统计有利与不利于作者的
 
 ### FP-02
 
-**曲线指纹索引** （⬜ todo · 规模 L）
+**曲线指纹索引** （🟡 partial · 规模 L）
 
-重采样到公共网格（含对数轴）；矢量/位图不同容差；部分区间吻合；自比较阳性对照。
+重采样到公共网格（含对数轴）；矢量/位图不同容差；部分区间吻合；自比较阳性对照。 已完成 v1：论文集内已标定矢量曲线两两比对（同 dup.curves_intra 规则）。待做：平移/缩放、部分区间、位图曲线。
 
 验收标准：
 
@@ -939,9 +939,9 @@ D / D- / P / G / R / E 标签；按 root cause 统计有利与不利于作者的
 
 ### FP-03
 
-**表格行指纹索引** （⬜ todo · 规模 M）
+**表格行指纹索引** （🟡 partial · 规模 M）
 
-规范化行向量哈希与部分匹配。
+规范化行向量哈希与部分匹配。 已完成 v1：论文集内完全相同的信息量充足的表格行。待做：部分匹配、列序不同。
 
 验收标准：
 
@@ -963,9 +963,9 @@ D / D- / P / G / R / E 标签；按 root cause 统计有利与不利于作者的
 
 ### FP-05
 
-**P 维度判定** （⬜ todo · 规模 M）
+**P 维度判定** （🟡 partial · 规模 M）
 
-对每个指纹命中回答四个问题：是否披露（引用/图注检索）、实验身份是否一致、角色、是否核心；输出 legit_reuse / reporting_issue / P-candidate / P-strong。
+对每个指纹命中回答四个问题：是否披露（引用/图注检索）、实验身份是否一致、角色、是否核心；输出 legit_reuse / reporting_issue / P-candidate / P-strong。 已完成 v1：disclosed（参考文献中有对方 DOI 或标题）与 identity_consistent（行标签一致）自动回答，PQuestions.classify 给出 legit_reuse / reporting_issue / P-candidate；未披露或身份不一致的匹配打 R 标签。待做：实验身份（UND-03）、role/core。
 
 验收标准：
 
@@ -975,9 +975,9 @@ D / D- / P / G / R / E 标签；按 root cause 统计有利与不利于作者的
 
 ### FP-06
 
-**手动论文集模式** （⬜ todo · 规模 S）
+**手动论文集模式** （✅ done · 规模 S）
 
-paperaudit set add <folder>：把一组 PDF 加入案例并建立指纹。
+paperaudit set add <folder>：把一组 PDF 加入案例并建立指纹。 已完成：paperaudit set add / set run；每篇论文单独审计后两两比对，输出 CORPUS.md（跨论文匹配 + 各论文×各检测器的复现表，≥2 篇命中的检测器标 R）。
 
 验收标准：
 

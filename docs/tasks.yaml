@@ -804,9 +804,9 @@ tasks:
     milestone: M-c
     size: M
     labels: [fingerprint]
-    status: todo
+    status: partial
     deps: [LED-02]
-    desc: "(raw, 有效位数) 索引；过滤 ≤2 位有效数字与常见常数；同组论文强制两两比对。"
+    desc: "(raw, 有效位数) 索引；过滤 ≤2 位有效数字与常见常数；同组论文强制两两比对。 已完成 v1：论文集内两两比对 ≥4 位有效数字的共享数字（行匹配之外 ≥3 个才报）。待做：常见常数过滤、全库索引。"
     accept:
       - "合成的'同一组数字换标签'被检出"
 
@@ -815,9 +815,9 @@ tasks:
     milestone: M-c
     size: L
     labels: [fingerprint]
-    status: todo
+    status: partial
     deps: [EXT-07]
-    desc: "重采样到公共网格（含对数轴）；矢量/位图不同容差；部分区间吻合；自比较阳性对照。"
+    desc: "重采样到公共网格（含对数轴）；矢量/位图不同容差；部分区间吻合；自比较阳性对照。 已完成 v1：论文集内已标定矢量曲线两两比对（同 dup.curves_intra 规则）。待做：平移/缩放、部分区间、位图曲线。"
     accept:
       - "合成的'实验室曲线冒充外场曲线'被检出"
 
@@ -826,9 +826,9 @@ tasks:
     milestone: M-c
     size: M
     labels: [fingerprint]
-    status: todo
+    status: partial
     deps: [LED-02]
-    desc: "规范化行向量哈希与部分匹配。"
+    desc: "规范化行向量哈希与部分匹配。 已完成 v1：论文集内完全相同的信息量充足的表格行。待做：部分匹配、列序不同。"
     accept:
       - "跨论文复制的行被检出"
 
@@ -848,9 +848,9 @@ tasks:
     milestone: M-c
     size: M
     labels: [fingerprint, review]
-    status: todo
+    status: partial
     deps: [FP-01, FP-02, UND-03]
-    desc: "对每个指纹命中回答四个问题：是否披露（引用/图注检索）、实验身份是否一致、角色、是否核心；输出 legit_reuse / reporting_issue / P-candidate / P-strong。"
+    desc: "对每个指纹命中回答四个问题：是否披露（引用/图注检索）、实验身份是否一致、角色、是否核心；输出 legit_reuse / reporting_issue / P-candidate / P-strong。 已完成 v1：disclosed（参考文献中有对方 DOI 或标题）与 identity_consistent（行标签一致）自动回答，PQuestions.classify 给出 legit_reuse / reporting_issue / P-candidate；未披露或身份不一致的匹配打 R 标签。待做：实验身份（UND-03）、role/core。"
     accept:
       - "合法复用的合成案例判为 legit_reuse"
 
@@ -859,9 +859,9 @@ tasks:
     milestone: M-c
     size: S
     labels: [fingerprint, ui]
-    status: todo
+    status: done
     deps: [FP-01]
-    desc: "paperaudit set add <folder>：把一组 PDF 加入案例并建立指纹。"
+    desc: "paperaudit set add <folder>：把一组 PDF 加入案例并建立指纹。 已完成：paperaudit set add / set run；每篇论文单独审计后两两比对，输出 CORPUS.md（跨论文匹配 + 各论文×各检测器的复现表，≥2 篇命中的检测器标 R）。"
     accept:
       - "10 篇 PDF 一次性入库并完成比对"
 
