@@ -42,6 +42,11 @@ STAT_KEY = re.compile(r"^\s*(std\.?|s\.?d\.?|stdev|variance|var\.?|min(imum)?|ma
                       r"σ|±)\b", re.IGNORECASE)
 
 
+CLASS_MEAN = re.compile(r"^\s*(m\s*IoU|mean\s*IoU|mAcc|mAP|mDice|mF1)\b", re.IGNORECASE)
+NOT_A_CLASS = re.compile(r"\b(fps|params?|flops|gflops|speed|time|latency|ms|year|"
+                         r"resolution|backbone|pretrain\w*|size|memory)\b", re.IGNORECASE)
+
+
 def _is_summary(label: str) -> bool:
     return bool(SUMMARY_KEY.search(label))
 
@@ -170,9 +175,17 @@ class RecomputeDerived:
         prev_summary = 0
         for c in range(1, len(t.columns)):
             prefix, last = last_segment(t.columns[c])
-            if not _is_summary(last):
+            class_mean = bool(CLASS_MEAN.match(last))
+            if not (_is_summary(last) or class_mean):
                 continue
-            if prefix:
+            if class_mean and not prefix:
+                # mIoU next to per-class IoU columns: every other column that is not a cost /
+                # speed / size column is a member
+                member_cols = [k for k in range(1, len(t.columns)) if k != c
+                               and not CLASS_MEAN.match(last_segment(t.columns[k])[1])
+                               and not _is_summary(last_segment(t.columns[k])[1])
+                               and not NOT_A_CLASS.search(t.columns[k])]
+            elif prefix:
                 member_cols = [k for k in range(1, len(t.columns)) if k != c
                                and last_segment(t.columns[k])[0] == prefix
                                and not _is_summary(last_segment(t.columns[k])[1])]
@@ -181,6 +194,8 @@ class RecomputeDerived:
                                if not _is_summary(t.columns[k])]
             prev_summary = c
             if len(member_cols) < 2:
+                continue
+            if class_mean and len(member_cols) < 3:
                 continue
             metrics = {metric_of(t.columns[k]) for k in member_cols} - {None}
             if len(metrics) > 1:
@@ -201,7 +216,8 @@ class RecomputeDerived:
                 if _op(last) == "mean" and not _same_scale(mcells):
                     continue    # mixed quantities (e.g. GFLOPs next to accuracy)
                 own = (r.index in own_rows) if own_rows else None
-                jobs.append((s, r, mcells, None, _op(last), own, metric))
+                jobs.append((s, r, mcells, None, "mean" if class_mean else _op(last), own,
+                             metric))
         return jobs
 
     def _check(self, doc_id: str, t: Any, s_cell: Any, row: Any, mcells: list[Any],

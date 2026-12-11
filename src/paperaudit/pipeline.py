@@ -112,7 +112,7 @@ def run_pdf(pdf: str | Path, out_dir: str | Path, doc_id: str | None = None,
         if any(c.status == "ok" for c in curve_list):
             available.add("curves")
         ctx = DetectorContext(doc_id=doc_id, values=values, tables=tables, curves=curve_list,
-                              available=available)
+                              available=available, text=document_text(layout))
         runs = [execute(factory(), ctx) for factory in all_detectors().values()]
         findings = [f for r in runs for f in r.findings]
         text = document_text(layout)

@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen_tasks_md.py` 从 `docs/tasks.yaml` 生成，请勿手改。
 > 修改任务请编辑 `docs/tasks.yaml`，然后重新生成。
 
-共 103 项：✅ 已完成 21 · 🟡 部分完成 38 · ⬜ 未开始 44
+共 103 项：✅ 已完成 21 · 🟡 部分完成 40 · ⬜ 未开始 42
 
 规模：S ≤ 1 天 · M 2–4 天 · L ≥ 1 周
 
@@ -432,8 +432,8 @@ pdfplumber 的 curves/lines/rects 读矢量路径；坐标轴与刻度文字定�
 | 🟡 | [DET-01](#det-01) | recompute.derived：派生量重算 | M | UND-02 | detector |
 | ⬜ | [DET-02](#det-02) | physics.bounds：物理与资源约束引擎 | M | UND-02 | detector, domain |
 | 🟡 | [DET-03](#det-03) | stats.constraints：统计约束 | M | UND-02 | detector |
-| ⬜ | [DET-04](#det-04) | pattern.grid：网格指纹 | M | UND-02 | detector |
-| ⬜ | [DET-05](#det-05) | pattern.sequence：序列规律性 | M | UND-02 | detector |
+| 🟡 | [DET-04](#det-04) | pattern.grid：网格指纹 | M | UND-02 | detector |
+| 🟡 | [DET-05](#det-05) | pattern.sequence：序列规律性 | M | UND-02 | detector |
 | 🟡 | [DET-06](#det-06) | dup.table_rows：重复行与重复区块 | M | UND-02 | detector |
 | 🟡 | [DET-07](#det-07) | consistency.text_vs_tables | M | UND-01, UND-02 | detector |
 | 🟡 | [DET-08](#det-08) | dup.curves_intra：同文曲线两两比对 | M | EXT-07 | detector |
@@ -607,7 +607,7 @@ min ≤ mean ≤ max；标准差上界的一组不等式（样本/总体两种�
 
 ### DET-04
 
-**pattern.grid：网格指纹** （⬜ todo · 规模 M）
+**pattern.grid：网格指纹** （🟡 partial · 规模 M）
 
 拟合或测量值到最近整数/整角度/整步长的距离分布；以同文其他数据为对照组；给出与对照组的差异。
 
@@ -619,7 +619,7 @@ min ≤ mean ≤ max；标准差上界的一组不等式（样本/总体两种�
 
 ### DET-05
 
-**pattern.sequence：序列规律性** （⬜ todo · 规模 M）
+**pattern.sequence：序列规律性** （🟡 partial · 规模 M）
 
 重复测量序列的相邻差分、游程检验、自相关、锯齿与周期；读图数据须考虑读数误差。
 
