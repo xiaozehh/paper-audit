@@ -83,6 +83,47 @@ def bench() -> None:
     """Benchmarks against gold sets kept outside the repository."""
 
 
+@bench.command("regression")
+@click.argument("root", required=False, type=click.Path(exists=True, file_okay=False))
+def bench_regression(root: str | None) -> None:
+    """Score the private regression cases (PAPERAUDIT_PRIVATE_FIXTURES or ROOT)."""
+    from pathlib import Path
+
+    from .regression import evaluate
+
+    rows = evaluate(Path(root) if root else None)
+    if not rows:
+        raise click.ClickException("no cases found (set PAPERAUDIT_PRIVATE_FIXTURES)")
+    for r in rows:
+        mark = "later" if r["ok"] is None else "ok" if r["ok"] else "FAIL"
+        click.echo(f"{mark:<5} {r['case']:<12} {r['kind']:<8} {r['id']:<14} {r['detector']} "
+                   f"@ {r['locator']} ({r['milestone']})")
+    scored = [r for r in rows if r["ok"] is not None]
+    click.echo(f"{sum(bool(r['ok']) for r in scored)} / {len(scored)} scored expectations met; "
+               f"{len(rows) - len(scored)} for later milestones")
+
+
+@bench.command("inject")
+@click.option("--n", "n_per_type", default=20, show_default=True, help="papers per error type")
+@click.option("--clean", "n_clean", default=40, show_default=True, help="clean papers")
+@click.option("--seed", default=0, show_default=True)
+@click.option("--hard", is_flag=True, help="narrow two-column tables, grouped headers, "
+              "errors of a few units in the last place")
+@click.option("--out", "out_dir", type=click.Path(file_okay=False), default="bench-inject")
+def bench_inject(n_per_type: int, n_clean: int, seed: int, hard: bool, out_dir: str) -> None:
+    """Synthetic papers with known injected errors: detection and false-positive rates."""
+    from pathlib import Path
+
+    from .eval.inject import run as run_inject
+
+    r = run_inject(Path(out_dir), n_per_type, n_clean, seed, hard)
+    click.echo(r.summary())
+    for m in r.misses[:20]:
+        click.echo(f"miss: {m}")
+    for f in r.false_positives[:20]:
+        click.echo(f"false positive: {f}")
+
+
 @bench.command("extract")
 @click.argument("gold_dir", required=False, type=click.Path(exists=True, file_okay=False))
 @click.option("--json", "as_json", is_flag=True, help="Full per-table results as JSON")

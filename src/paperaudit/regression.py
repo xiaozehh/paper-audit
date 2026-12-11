@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from typing import Any
 
 import yaml
 from pydantic import BaseModel, Field, model_validator
@@ -83,3 +84,43 @@ def load_cases(root: Path | None = None) -> list[tuple[Path, ExpectedCase]]:
         data = yaml.safe_load(exp.read_text(encoding="utf-8"))
         cases.append((exp.parent, ExpectedCase.model_validate(data)))
     return cases
+
+
+CURRENT_MILESTONE = "M-c"
+
+
+def evaluate(root: Path | None = None, out: Path | None = None,
+             milestone: str = CURRENT_MILESTONE) -> list[dict[str, object]]:
+    """Run the pipeline on every private case and score its expectations.
+
+    An expected positive is reproduced when an open finding of that detector (prefix) has an
+    anchor whose locator contains the expected locator; an expected negative fails when one
+    does. Expectations for later milestones are listed but not scored.
+    """
+    import tempfile
+
+    from .pipeline import run_pdf
+
+    reached = MILESTONES[:MILESTONES.index(milestone) + 1]
+    rows: list[dict[str, object]] = []
+    for case_dir, case in load_cases(root):
+        work = out or Path(tempfile.mkdtemp(prefix="pa-regression-"))
+        results = {d.file: run_pdf(case_dir / d.file, work / case.case_id / Path(d.file).stem,
+                                   evidence=False) for d in case.documents if d.role == "main"}
+
+        def fired(e: Expectation, results: dict[str, Any] = results) -> bool:
+            res = results.get(e.doc)
+            return res is not None and any(
+                f.detector.startswith(e.detector) and any(e.locator in a.locator
+                                                          for a in f.anchors)
+                for f in res.open_findings)
+
+        for kind, items in (("positive", case.expect_positive),
+                            ("negative", case.expect_negative)):
+            for e in items:
+                scored = e.requires_milestone in reached and e.doc in results
+                ok = (fired(e) if kind == "positive" else not fired(e)) if scored else None
+                rows.append({"case": case.case_id, "id": e.id, "kind": kind,
+                             "detector": e.detector, "locator": e.locator,
+                             "milestone": e.requires_milestone, "ok": ok})
+    return rows

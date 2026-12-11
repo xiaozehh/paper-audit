@@ -1116,9 +1116,9 @@ tasks:
     milestone: M-f
     size: L
     labels: [eval]
-    status: todo
+    status: partial
     deps: [LED-02]
-    desc: "在开放获取论文的表格/曲线上注入：汇总行错误、超界值、网格化、重复行、曲线复制、标签互换；生成带标注的测试集。"
+    desc: "在开放获取论文的表格/曲线上注入：汇总行错误、超界值、网格化、重复行、曲线复制、标签互换；生成带标注的测试集。 已完成 v1：paperaudit bench inject 生成带一个已知错误的合成论文（汇总行、超界、重复行、统计约束）与干净对照，端到端统计检出率与误报；--hard 模式（窄双栏表、分组表头、仅差 3–6 个末位单位）。当前两种模式均为 80/80 检出、40 篇干净论文 0 误报。待做：在开放获取真实论文的表格上注入、曲线复制、标签互换。"
     accept:
       - "每种注入类型至少 20 个样本"
 
@@ -1138,9 +1138,9 @@ tasks:
     milestone: M-f
     size: M
     labels: [eval, ethics]
-    status: todo
+    status: partial
     deps: [INF-07]
-    desc: "把五个手工核查案例整理为 expected.yaml（应复现的阳性、不应误报的阴性），存放在仓库外。"
+    desc: "把五个手工核查案例整理为 expected.yaml（应复现的阳性、不应误报的阴性），存放在仓库外。 已完成：paperaudit bench regression 对仓库外 expected.yaml 逐条打分（阳性须由对应检测器在对应位置命中，阴性不得命中；后续里程碑的条目只列出不打分）。首个案例草稿 7/7 通过，待维护者确认；其余两个种子待补。"
     accept:
       - "每个案例至少 3 条阳性、3 条阴性"
 
