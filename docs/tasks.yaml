@@ -1138,9 +1138,9 @@ tasks:
     milestone: M-f
     size: M
     labels: [eval, ethics]
-    status: todo
+    status: partial
     deps: [INF-07]
-    desc: "把五个手工核查案例整理为 expected.yaml（应复现的阳性、不应误报的阴性），存放在仓库外。"
+    desc: "把五个手工核查案例整理为 expected.yaml（应复现的阳性、不应误报的阴性），存放在仓库外。 已完成：paperaudit bench regression 对仓库外 expected.yaml 逐条打分（阳性须由对应检测器在对应位置命中，阴性不得命中；后续里程碑的条目只列出不打分）。首个案例草稿 7/7 通过，待维护者确认；其余两个种子待补。"
     accept:
       - "每个案例至少 3 条阳性、3 条阴性"
 
