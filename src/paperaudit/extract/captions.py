@@ -235,9 +235,20 @@ def _region(page: PageLayout, graphics: list[Graphic], kind: str, column: int | 
                      if ln.bbox[3] <= cap_top and (is_prose(ln, width, body_size)
                                                    or caption_label(ln, body_size))]
             return (max(prose, default=0.0), cap_top)
-        prose = [ln.bbox[1] for ln in others
-                 if ln.bbox[1] >= cap_bottom and (is_prose(ln, width, body_size)
-                                                  or caption_label(ln, body_size))]
+        below = sorted((ln for ln in others if ln.bbox[1] >= cap_bottom),
+                       key=lambda ln: ln.bbox[1])
+
+        def header_of_numbers(i: int) -> bool:
+            # a word row right above numeric rows is a table header, however prose-like
+            nxt = below[i + 1] if i + 1 < len(below) else None
+            if nxt is None or nxt.bbox[1] - below[i].bbox[3] > 2.5 * body_size:
+                return False
+            nums = sum(bool(re.search(r"\d", w.text)) for w in nxt.words)
+            return len(nxt.words) >= 3 and nums >= 0.6 * len(nxt.words)
+
+        prose = [ln.bbox[1] for i, ln in enumerate(below)
+                 if (is_prose(ln, width, body_size) and not header_of_numbers(i))
+                 or caption_label(ln, body_size)]
         return (cap_bottom, min(prose, default=page.height))
 
     def collect(lo: float, hi: float) -> tuple[list[BBox], list[BBox], list[BBox]]:

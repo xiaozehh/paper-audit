@@ -7,6 +7,10 @@
   PyMuPDF, which is AGPL-licensed and would impose copyleft terms on an MIT project.
 
 ### Added
+- `paperaudit bench inject [--hard]`: synthetic papers with one known injected error each
+  (summary row, out-of-domain value, duplicated row, impossible statistics) plus clean papers;
+  reports detection per type and false positives. A word row directly above numeric rows is now
+  kept in the table region (narrow tables were cut off at their header).
 - Refuter role (another model family in api mode) that can only contest findings; stable
   finding ids; `paperaudit review list/decide` with decisions re-applied on every run; root
   causes and a direction count per root cause in the report.
