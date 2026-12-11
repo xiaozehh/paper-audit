@@ -89,7 +89,17 @@ def run_case(case_dir: str | Path, provider: Any = None) -> dict[str, Any]:
         (d / "state.json").write_text(json.dumps(state, indent=1), "utf-8")
         return state
     main = next((p for p in pdfs if p.name == meta.get("main")), pdfs[0])
-    res = run_pdf(main, d / "work" / main.stem, resolver=resolver)
+    refuter = None
+    if mode == "agent-hosted":
+        refuter = Resolver(mode=mode, store=store)
+    else:
+        from .llm import ProviderError
+        try:
+            refuter = Resolver(mode="api", store=store, provider=CachedProvider(
+                get_provider("refuter"), d / "logs" / "llm_cache"))
+        except ProviderError:
+            refuter = None
+    res = run_pdf(main, d / "work" / main.stem, resolver=resolver, refuter=refuter)
 
     # ── provenance, one hop ──
     refs = parse_references(res.layout)

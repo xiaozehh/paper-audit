@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen_tasks_md.py` 从 `docs/tasks.yaml` 生成，请勿手改。
 > 修改任务请编辑 `docs/tasks.yaml`，然后重新生成。
 
-共 103 项：✅ 已完成 21 · 🟡 部分完成 32 · ⬜ 未开始 50
+共 103 项：✅ 已完成 21 · 🟡 部分完成 36 · ⬜ 未开始 46
 
 规模：S ≤ 1 天 · M 2–4 天 · L ≥ 1 周
 
@@ -442,11 +442,11 @@ pdfplumber 的 curves/lines/rects 读矢量路径；坐标轴与刻度文字定�
 | ⬜ | [DET-11](#det-11) | meta.publication_status | S | ACQ-03 | detector |
 | ⬜ | [DET-12](#det-12) | metric_domain 单位感知 | S | DET-00 | detector, good-first-issue |
 | ⬜ | [REV-01](#rev-01) | Proposer | M | LLM-01, LLM-03 | review, llm |
-| ⬜ | [REV-02](#rev-02) | Refuter（异族模型） | M | REV-01 | review, llm |
+| 🟡 | [REV-02](#rev-02) | Refuter（异族模型） | M | REV-01 | review, llm |
 | ✅ | [REV-03](#rev-03) | Adjudicator：规则引擎 | M | — | review |
-| ⬜ | [REV-04](#rev-04) | 人工分诊 CLI | M | REV-03 | review, ui |
-| ⬜ | [SYN-01](#syn-01) | Root cause 合并 | M | REV-03 | synthesis |
-| ⬜ | [SYN-02](#syn-02) | 意图维度与方向统计 | M | SYN-01 | synthesis |
+| 🟡 | [REV-04](#rev-04) | 人工分诊 CLI | M | REV-03 | review, ui |
+| 🟡 | [SYN-01](#syn-01) | Root cause 合并 | M | REV-03 | synthesis |
+| 🟡 | [SYN-02](#syn-02) | 意图维度与方向统计 | M | SYN-01 | synthesis |
 | 🟡 | [SYN-03](#syn-03) | REPORT.md 与 report.json | M | SYN-02 | synthesis, docs |
 | 🟡 | [SYN-04](#syn-04) | 证据包 | M | SYN-03, LED-03 | synthesis |
 | ⬜ | [SYN-05](#syn-05) | 索取原始数据信件草稿 | S | SYN-03 | synthesis, ethics, good-first-issue |
@@ -727,9 +727,9 @@ min ≤ mean ≤ max；标准差上界的一组不等式（样本/总体两种�
 
 ### REV-02
 
-**Refuter（异族模型）** （⬜ todo · 规模 M）
+**Refuter（异族模型）** （🟡 partial · 规模 M）
 
-寻找良性解释；只能添加 CONTESTED 与理由；单家族时降级并在报告注明。
+寻找良性解释；只能添加 CONTESTED 与理由；单家族时降级并在报告注明。 已完成 v1：refuter 角色（api 模式用 PAPERAUDIT_REFUTER_PROVIDER 指定另一家模型；agent-hosted 由 agent 回答）为每个 open finding 找良性解释，只能标 CONTESTED 并给理由（触发 require_human），不能删除或降级；同族模型在报告中注明。
 
 验收标准：
 
@@ -749,9 +749,9 @@ rules.yaml 中每条规则对应一个具名函数（不用 eval）；版本戳�
 
 ### REV-04
 
-**人工分诊 CLI** （⬜ todo · 规模 M）
+**人工分诊 CLI** （🟡 partial · 规模 M）
 
-逐条查看 finding（含页面截图路径）：确认 / 误报 / 需原始数据 / 备注；决定持久化，重跑后保留。
+逐条查看 finding（含页面截图路径）：确认 / 误报 / 需原始数据 / 备注；决定持久化，重跑后保留。 已完成 v1：finding id 由检测器、锚点、观察值哈希而来，跨运行稳定；paperaudit review list / decide（confirmed / false_positive / needs_raw_data / note）写入 review_decision.jsonl，每次运行重新应用。待做：交互式逐条界面（UI-01）。
 
 验收标准：
 
@@ -761,9 +761,9 @@ rules.yaml 中每条规则对应一个具名函数（不用 eval）；版本戳�
 
 ### SYN-01
 
-**Root cause 合并** （⬜ todo · 规模 M）
+**Root cause 合并** （🟡 partial · 规模 M）
 
-同一来源的多条 finding 合并（同一复制操作、同一证据链）。
+同一来源的多条 finding 合并（同一复制操作、同一证据链）。 已完成 v1：按来源合并（同一汇总行、同一列、同一对论文、同一图），每条 finding 记 root_cause。
 
 验收标准：
 
@@ -773,9 +773,9 @@ rules.yaml 中每条规则对应一个具名函数（不用 eval）；版本戳�
 
 ### SYN-02
 
-**意图维度与方向统计** （⬜ todo · 规模 M）
+**意图维度与方向统计** （🟡 partial · 规模 M）
 
-D / D- / P / G / R / E 标签；按 root cause 统计有利与不利于作者的数量；不做显著性检验。
+D / D- / P / G / R / E 标签；按 root cause 统计有利与不利于作者的数量；不做显著性检验。 已完成 v1：按 root cause 统计有利/不利/混合/未知，并单列“正文证据显示是排印错误”的根因；报告“是否故意”一节保持空白。
 
 验收标准：
 

@@ -130,10 +130,19 @@ def test_case_run_agent_hosted(tmp_path):
     case = init_case(tmp_path, "c1", None, "agent-hosted")
     make_pdf(case / "inbox" / "paper.pdf", [NEUTRAL])
     state = run_case(case)
-    assert state["status"] == "waiting_for_agent" and len(state["pending_tasks"]) == 2
     store = TaskStore(case)
-    for t in store.pending():
-        store.submit(t["id"], CLAIMS if t["kind"] == "claim_card" else TABLE_LABELS)
-    state = run_case(case)
+    kinds = sorted({t["kind"] for t in store.pending()})
+    assert state["status"] == "waiting_for_agent" and kinds == ["claim_card", "refute",
+                                                                "table_labels"]
+    answers = {"claim_card": CLAIMS, "table_labels": TABLE_LABELS,
+               "refute": {"contested": True, "reasons": [{"explanation": "maybe a typo"}]}}
+    for _ in range(3):                 # new findings after labelling → new refute tasks
+        for t in store.pending():
+            store.submit(t["id"], answers[t["kind"]])
+        state = run_case(case)
+        if state["status"] == "complete":
+            break
     assert state["status"] == "complete"
+    report = (case / "work" / "paper" / "report" / "REPORT.md").read_text("utf-8")
+    assert "Refuter (agent (same family as annotator))" in report and "## Direction by root cause" in report
     assert json.loads((case / "state.json").read_text("utf-8"))["status"] == "complete"

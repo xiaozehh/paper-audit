@@ -36,6 +36,14 @@ from .ledger import open_ledger
 from .llm.tasks import Resolver
 from .models import DetectorRun, Finding, LedgerValue, Severity, Status
 from .review import adjudicate
+from .review.triage import (
+    RootCause,
+    apply_decisions,
+    assign_ids,
+    direction_summary,
+    refute,
+    root_causes,
+)
 from .understand import Understanding, apply_labels, understand
 from .understand.core import document_text
 
@@ -59,6 +67,10 @@ class RunResult:
     llm_labelled: int = 0
     sha256: str = ""
     layout: Any = None
+    refuter_pending: int = 0
+    refuter_ran: bool = False
+    roots: list[RootCause] = field(default_factory=list)
+    decisions: int = 0
     report: Path | None = None
 
     @property
@@ -76,7 +88,7 @@ def _json_default(o: Any) -> Any:
 
 def run_pdf(pdf: str | Path, out_dir: str | Path, doc_id: str | None = None,
             dpi: int = 150, evidence: bool = True, curves: bool = True,
-            resolver: Resolver | None = None) -> RunResult:
+            resolver: Resolver | None = None, refuter: Resolver | None = None) -> RunResult:
     """Audit one PDF. With a ``resolver`` the LLM layer proposes claims and table labels first
     (in agent-hosted mode unanswered tasks are written and the run continues without them)."""
     pdf, out = Path(pdf), Path(out_dir)
@@ -103,8 +115,14 @@ def run_pdf(pdf: str | Path, out_dir: str | Path, doc_id: str | None = None,
                               available=available)
         runs = [execute(factory(), ctx) for factory in all_detectors().values()]
         findings = [f for r in runs for f in r.findings]
-        findings += text_tables.apply(doc_id, document_text(layout), values, findings,
-                                      u.claim_card)
+        text = document_text(layout)
+        findings += text_tables.apply(doc_id, text, values, findings, u.claim_card)
+        assign_ids(findings)
+        refuter_pending = 0
+        if refuter is not None:
+            family = (resolver.provider.name if resolver and resolver.provider
+                      else "agent" if resolver else None)
+            refuter_pending = refute(findings, refuter, text, family)
         findings = adjudicate(findings)
         _link_claims(findings, u)
         findings.sort(key=lambda f: (f.status not in OPEN_STATUSES,
@@ -114,7 +132,9 @@ def run_pdf(pdf: str | Path, out_dir: str | Path, doc_id: str | None = None,
         result = RunResult(doc_id=doc_id, pdf=pdf, out_dir=out, n_pages=len(layout.pages),
                            tables=tables, values=values, runs=runs, findings=findings,
                            layout_notes=layout_notes, figures=figures, understanding=u,
-                           llm_labelled=n_llm, sha256=doc.sha256, layout=layout)
+                           llm_labelled=n_llm, sha256=doc.sha256, layout=layout,
+                           refuter_pending=refuter_pending,
+                           refuter_ran=refuter is not None)
 
         _write_ledger(out / "ledger.sqlite", doc_id, doc.sha256, pdf, tables, values,
                       curve_list)
@@ -134,7 +154,11 @@ def run_pdf(pdf: str | Path, out_dir: str | Path, doc_id: str | None = None,
 
 
 def save_findings(result: RunResult) -> None:
-    """(Re)write findings.json and REPORT.md, e.g. after provenance findings were added."""
+    """(Re)write findings.json and REPORT.md, e.g. after provenance findings were added.
+    Human decisions are re-applied and root causes recomputed first."""
+    assign_ids(result.findings)
+    result.decisions = apply_decisions(result.out_dir, result.findings)
+    result.roots = root_causes(result.findings)
     result.findings.sort(key=lambda f: (f.status not in OPEN_STATUSES,
                                         SEVERITY_ORDER.get(f.severity, 9)))
     (result.out_dir / "findings.json").write_text(
@@ -266,6 +290,13 @@ def _fmt_finding(f: Finding, heading: str = "###") -> list[str]:
     if f.extra.get("supports_claims"):
         core = " (core result)" if f.extra.get("core") else ""
         lines.append(f"- **Bears on claim{core}:** {'; '.join(f.extra['supports_claims'])}")
+    if f.refuter.model:
+        verdict = "contested" if f.refuter.contested else "no benign explanation found"
+        lines.append(f"- **Refuter ({f.refuter.model}):** {verdict}"
+                     f"{' — ' + f.refuter.notes if f.refuter.notes else ''}")
+    if f.human_review.decision:
+        lines.append(f"- **Human decision:** {f.human_review.decision}"
+                     f"{' — ' + f.human_review.note if f.human_review.note else ''}")
     if f.extra.get("require_human") or f.extra.get("flags"):
         lines.append(f"- **Review:** human review required; rules "
                      f"{', '.join(f.extra.get('rules', {}).get('applied', []))}")
@@ -351,10 +382,24 @@ def write_report(res: RunResult, sha: str) -> Path:
     for f in open_f:
         L += _fmt_finding(f)
 
-    L += ["## Intent assessment", "",
-          ("Not assessed automatically. The D tags above come from deterministic direction "
-           "rules; P (provenance), R (recurrence) and E (benign explanations exhausted) need the "
-           "provenance and investigation modules and human review."), ""]
+    ds = direction_summary(res.roots)
+    L += ["## Direction by root cause", "",
+          (f"{len(res.roots)} root cause(s) behind the open findings: **{ds['favours']} favour "
+           f"the authors**, {ds['against']} go against them, {ds['mixed']} mixed, "
+           f"{ds['unknown']} direction unknown; {ds['benign_evidence']} with text evidence of a "
+           "misprint."), ""]
+    for rc in res.roots:
+        ids = ", ".join(f.finding_id for f in rc.findings)
+        extra = " · text agrees with recomputation" if rc.benign_evidence else ""
+        L.append(f"- **{rc.key}** — {rc.direction}{extra} ({ids})")
+    refuted = sum(f.refuter.contested for f in res.findings)
+    L += ["", (f"Refuter: {'not run' if not res.refuter_ran else f'{refuted} contested'}"
+               f"{f'; {res.refuter_pending} refuter task(s) pending' if res.refuter_pending else ''}"
+               f". Human decisions applied: {res.decisions}."), "",
+          "## Intent", "",
+          ("Not decided by this tool. Read the direction counts with the provenance (P), "
+           "recurrence across papers (R, `paperaudit set run`) and whether benign explanations "
+           "are exhausted (E)."), ""]
 
     if closed_f:
         L += ["## Explained or informational", ""]
