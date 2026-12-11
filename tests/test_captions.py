@@ -129,3 +129,18 @@ def test_caption_in_left_column_stays_in_left_column(tmp_path):
 def test_no_captions_in_plain_prose(tmp_path):
     found, ms = run(tmp_path, [prose_lines(80, 20)])
     assert found == [] and ms == []
+
+
+SI_PAGE = [
+    *prose_lines(60, 2),
+    ("text", 56, 100, "Table S4 Thermal properties of sample K2"),
+    ("text", 56, 116, "T"), ("text", 200, 116, "k"),
+    ("text", 56, 130, "25"), ("text", 200, 130, "120.5"),
+    ("text", 56, 144, "100"), ("text", 200, 144, "131.7"),
+    *prose_lines(220, 2),
+]
+
+
+def test_plain_supplementary_caption_without_punctuation(tmp_path):
+    found, _ = run(tmp_path, [SI_PAGE])
+    assert "Table S4" in by_id(found)

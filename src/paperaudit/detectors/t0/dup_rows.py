@@ -47,10 +47,24 @@ COND = re.compile(r"(\d+(?:\.\d+)?)\s*(?:-\s*)?(d\b|dim\w*|D\b|dB|km|K\b|°C|h\b
                   r"mm|MHz|GHz|runs?|iterations?|threshold\w*|levels?)", re.IGNORECASE)
 
 
+LABEL_PREFIX = re.compile(r"^\s*(?:Supplementary\s+)?(?:Table|TABLE|Tab\.?)\s*S?[\dIVXLC]+[A-Za-z]?"
+                          r"\s*[.:|—–-]?", re.IGNORECASE)
+SUBJECT = re.compile(r"\b[A-Za-z]*\d{3,}[A-Za-z0-9/-]*\b|\b[A-Za-z]+\d+[A-Za-z0-9/-]*\b")
+
+
 def conditions(caption: str) -> frozenset[str]:
-    """Numeric conditions stated in a caption ('30-dimensional', '100 km', '8 thresholds')."""
-    return frozenset(f"{float(m.group(1)):g} {m.group(2).lower()[:3]}"
-                     for m in COND.finditer(caption))
+    """Conditions stated in a caption: numeric conditions ('30-dimensional', '100 km',
+    '8 thresholds') and identifiers of the sample, material or dataset ('alloy 7075',
+    'SiC/Al', 'B2')."""
+    body = LABEL_PREFIX.sub("", caption or "")
+    found = {f"{float(m.group(1)):g} {m.group(2).lower()[:3]}" for m in COND.finditer(body)}
+    found |= {m.group(0).lower() for m in SUBJECT.finditer(body)}
+    return frozenset(found)
+
+
+def base_header(col: str) -> str:
+    """'T (°C) [3]' → 't (°c)': repeated axis columns of side-by-side sub-tables."""
+    return re.sub(r"\s*\[\d+\]$", "", norm(col)).strip()
 
 
 def _clean(raw: str) -> str:
@@ -115,10 +129,58 @@ class DupTableRows:
                 ))
         col_tested, col_findings = self._columns(ctx)
         blk_tested, blk_findings = self._column_blocks(ctx)
-        return make_run(self, ctx.doc_id, tested + col_tested + blk_tested,
-                        findings + col_findings + blk_findings,
+        x_tested, x_findings = self._cross_columns(ctx)
+        return make_run(self, ctx.doc_id, tested + col_tested + blk_tested + x_tested,
+                        findings + col_findings + blk_findings + x_findings,
                         "rows with ≥3 informative numeric cells; columns with ≥4; runs of ≥3 "
-                        "consecutive identical cells in two columns")
+                        "consecutive identical cells in two columns; same-header columns of "
+                        "tables whose captions name different samples/conditions")
+
+    def _cross_columns(self, ctx: DetectorContext) -> tuple[int, list[Any]]:
+        """A measured column (not an axis column) identical in two tables whose captions name
+        different samples or conditions — e.g. two materials sharing every property value."""
+        tested, findings = 0, []
+        tables = [t for t in ctx.tables if t.status == "ok" and len(t.rows) >= 4]
+        for i, t1 in enumerate(tables):
+            for t2 in tables[i + 1:]:
+                c1, c2 = conditions(t1.caption), conditions(t2.caption)
+                if not c1 or not c2 or c1 == c2:
+                    continue
+                axes = {base_header(t1.columns[0]), base_header(t2.columns[0])}
+                for a, h in enumerate(t1.columns):
+                    if a == 0 or base_header(h) in axes:
+                        continue
+                    for b, h2 in enumerate(t2.columns):
+                        if b == 0 or base_header(h2) != base_header(h):
+                            continue
+                        tested += 1
+                        pairs = [(r1.cells[a], r2.cells[b]) for r1, r2 in zip(t1.rows, t2.rows,
+                                                                            strict=False)
+                                 if a < len(r1.cells) and b < len(r2.cells)
+                                 and r1.cells[a].value is not None
+                                 and r2.cells[b].value is not None]
+                        same = [x for x, y in pairs if _clean(x.raw) == _clean(y.raw)]
+                        if len(same) < 4 or len(same) < 0.8 * len(pairs) or \
+                                not informative([_clean(x.raw) for x in same]):
+                            continue
+                        r1, r2 = t1.rows[0], t2.rows[0]
+                        findings.append(new_finding(
+                            ctx.doc_id, self.id, category=Category.data_reuse,
+                            severity=Severity.major,
+                            anchors=[cell_anchor(ctx.doc_id, t1, r1, r1.cells[a]),
+                                     cell_anchor(ctx.doc_id, t2, r2, r2.cells[b])],
+                            observed=(f"column {h!r}: {len(same)} of {len(pairs)} values are "
+                                      f"identical in {t1.id} and {t2.id}, whose captions name "
+                                      "different samples/conditions"),
+                            expected="different samples or conditions give different values",
+                            benign_explanations_tried=[
+                                ("not excluded: the same literature/handbook values used for "
+                                 "both, if disclosed")],
+                            missing=[("source of each table's values (measured, handbook, "
+                                      "cited)?")],
+                            extra={"captions": [t1.caption, t2.caption]},
+                        ))
+        return tested, findings
 
     def _column_blocks(self, ctx: DetectorContext) -> tuple[int, list[Any]]:
         """Two columns (e.g. two algorithms) identical over a run of consecutive rows — the
@@ -131,6 +193,8 @@ class DupTableRows:
             ncol = len(t.columns)
             for a in range(1, ncol):
                 for b in range(a + 1, ncol):
+                    if base_header(t.columns[a]) == base_header(t.columns[b]):
+                        continue        # a shared sampling grid (T, time, x) is not a copy
                     tested += 1
                     run: list[int] = []
                     for i, r in enumerate([*t.rows, None]):

@@ -104,12 +104,21 @@ def caption_label(line: Line, body_size: float) -> tuple[str, str, str] | None:
         confidence = "high"
     elif smaller and not _starts_sentence(line, m.end()):
         confidence = "medium"
+    elif _title_case_heading(line, m.end()):
+        # "Table S3 Thermal Properties of …" — no punctuation, body font (common in SI
+        # documents exported from word processors): a short line whose next word is capitalised
+        confidence = "medium"
     else:
         return None
     num = m.group("num")
     if _ROMAN.match(num) and not upper and after not in {".", ":", "|"}:
         return None
     return _kind(m.group("word")), num, confidence
+
+
+def _title_case_heading(line: Line, pos: int) -> bool:
+    rest = line.text.strip()[pos:].strip()
+    return bool(rest) and rest[0].isupper() and len(line.words) <= 15 and not rest.endswith(".")
 
 
 def is_continued(line: Line) -> bool:

@@ -2,7 +2,7 @@
 
 **Evidence-first screening of scientific papers for data inconsistencies, provenance misrepresentation and implausible regularities — starting from one suspicious paper and expanding, with human confirmation, to related work.**
 
-> Status: **pre-alpha / design stage.** The architecture is fixed (see [`docs/design.md`](docs/design.md)); most modules are stubs. The number parser and the plugin framework are implemented and tested.
+> Status: **pre-alpha.** Single-paper audit (`paperaudit run`), case mode with one-hop provenance, paper sets and human-gated investigation run end to end; detectors are being validated against real, manually investigated cases (see [Lessons](#lessons-from-manual-investigations)). Architecture: [`docs/design.md`](docs/design.md).
 
 中文简介：输入一篇你觉得可疑的论文，工具对它做深度审计、沿引用做溯源，并在人工确认下扩展到相关作者和课题组的论文做跨文档比对，最后区分"科学不严谨"与"疑似有意的数据失实"，输出可复核的证据报告。设计文档目前为中文。
 
@@ -28,6 +28,61 @@
 - LLMs never supply DOIs, numbers or citations from memory; everything is traced to fetched documents.
 
 Please read [`ETHICS.md`](ETHICS.md) before using this tool. Security issues: see [`SECURITY.md`](SECURITY.md). Community rules: [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
+
+## Lessons from manual investigations
+
+The detectors and priorities follow from five manual investigations (physics, materials,
+optics, video coding, optimisation/ML papers). The papers are not named here. 中文：以下是五次人工核查总结出的常见问题与教训，决定了本工具先做什么、不做什么。
+
+### What produced decisive evidence
+
+1. **Cross-document identity conflicts** (the strongest class). The same curve, table rows or
+   parameter set appears in another paper under a different sample, material, distance or
+   condition: a laboratory curve presented as a field result; two materials sharing every
+   property value; constitutive parameters taken from another alloy with one label changed.
+2. **Back-calculation inside one paper.** An average row that is not the mean of its rows; a
+   value outside its metric's domain (a bitrate saving beyond −100 %); a mean below the best
+   run of a minimisation; an SD above √n·(mean − min); an mIoU that is not the mean of the
+   per-class IoUs. Record both directions: errors against the authors matter as much.
+3. **Duplication under different labels.** Identical statistics for different dimensions or
+   conditions; two methods identical over a block of consecutive rows; baseline rows swapped
+   relative to the cited source; a baseline relabelled as another method.
+4. **Generation signatures.** "Independent" repeats whose successive differences follow a fixed
+   saw-tooth; "measured" positions exactly on a polar grid; fitted angles all on a 0.001° grid.
+5. **Text conflicts.** One quantity with different values in abstract and conclusion; a
+   material or sample label that differs between SI methods and a figure caption.
+6. **Evaluation design.** Test labels used to pick thresholds or checkpoints; validation and
+   test sets pointing to the same file; normalisation using test-time statistics.
+
+### Effort that rarely paid off
+
+- Bulk image-reuse searches across unrelated papers.
+- Web searches for baseline numbers — open the cited source and compare the table directly.
+- Deep audits of a group leader's older papers or other research directions without a trigger.
+- Full audits of purely theoretical or simulation papers.
+- Anything built on table text garbled by a web tool or a lossy converter.
+
+### Where false positives came from
+
+- **Extraction.** Merged or split rows, flattened exponents (10³ → 103), garbled tables. Every
+  candidate is checked against the page image before it is reported.
+- **Semantics.** One name for two metrics (class accuracy vs IoU); shared sampling grids
+  (temperature or time columns repeated per sub-table); a configuration legitimately restated
+  in two tables; nominal design positions mistaken for measurements.
+- **Over-eager benign rules.** "Same row label" is not enough to call a repetition benign —
+  the stated conditions (dimension, material, distance) must match too.
+
+### Process rules that follow
+
+- No DOI, number or citation from memory. Author identity is confirmed by a human.
+- Expand only on a trigger: the seed has A-level evidence (X1), or a cross-document hit lands on
+  a main result (X4). Clean papers are reported as clean.
+- Merge findings by root cause before counting direction; the "intent" section stays blank.
+- Ask early for SI files, theses, conference versions and posters — decisive data often sits
+  there, not in the main PDF.
+- A detector is trusted only after it reproduces known cases in the private regression set.
+  Benchmarks built from the developer's own injected errors, or expectations copied from the
+  tool's own output, are circular and are not evidence of recall.
 
 ## Run modes
 

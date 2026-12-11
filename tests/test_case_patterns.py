@@ -123,3 +123,32 @@ def test_polar_grid_and_tilt_grid():
     assert run.n_candidates == 1 and "0.001° grid" in run.findings[0].observed
     fitted = [[str(i), *cosines(rng.uniform(1, 30), rng.uniform(0, 360))] for i in range(12)]
     assert execute(PatternGrid(), ctx(mk(["Axis", "l", "m", "n"], fitted))).n_candidates == 0
+
+
+def props(rows: list[tuple[str, str, str]]) -> list[list[str]]:
+    return [[t, a, b] for t, a, b in rows]
+
+
+def test_two_samples_sharing_a_property_column():
+    cols = ["T (K)", "k (W/mK)", "cp (J/kgK)"]
+    shared = ["101.3", "117.9", "124.6", "131.2", "138.8"]
+    a = mk(cols, props([(str(300 + 50 * i), shared[i], f"{700 + 37 * i}") for i in range(5)]),
+           tid="Table S2", caption="Table S2 Properties of alloy QX7")
+    b = mk(cols, props([(str(300 + 50 * i), shared[i], f"{650 + 41 * i}") for i in range(5)]),
+           tid="Table S3", caption="Table S3 Properties of alloy RZ9")
+    run = execute(DupTableRows(), ctx(a, b))
+    hits = [f for f in run.findings if "whose captions name" in f.observed]
+    assert len(hits) == 1 and "k (W/mK)" in hits[0].observed
+    same = mk(cols, props([(str(300 + 50 * i), shared[i], f"{650 + 41 * i}") for i in range(5)]),
+              tid="Table S4", caption="Table S4 Properties of alloy QX7 (repeated)")
+    run = execute(DupTableRows(), ctx(a, same))
+    assert not [f for f in run.findings if "whose captions name" in f.observed]
+
+
+def test_shared_temperature_grid_is_not_a_copy():
+    cols = ["T (°C)", "E (GPa)", "T (°C) [2]", "alpha"]
+    rows = [[str(t), f"{80 - i * 1.7:.1f}", str(t), f"{2.1 + i * 0.07:.2f}E-05"]
+            for i, t in enumerate((25, 120, 215, 330, 410))]
+    run = execute(DupTableRows(), ctx(mk(cols, rows[:3] + [[*rows[3][:2], "350", rows[3][3]],
+                                                            rows[4]])))
+    assert not [f for f in run.findings if "consecutive rows" in f.observed]
