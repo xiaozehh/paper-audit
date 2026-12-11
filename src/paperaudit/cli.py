@@ -286,6 +286,59 @@ def tasks_submit(case_dir: str, task_id: str, answer: Any) -> None:
     click.echo(f"saved {path}")
 
 
+def _refuter(mode: str, out: Any) -> Any:
+    """Refuter resolver: in api mode the 'refuter' role (another family if configured);
+    None if no provider is available (the report then says the refuter did not run)."""
+    from pathlib import Path
+
+    from .llm import CachedProvider, ProviderError, get_provider
+    from .llm.tasks import Resolver, TaskStore
+
+    out = Path(out)
+    if mode == "agent-hosted":
+        return Resolver(mode=mode, store=TaskStore(out))
+    try:
+        prov = CachedProvider(get_provider("refuter"), out / "logs" / "llm_cache")
+    except ProviderError as e:
+        click.echo(f"refuter not run: {e}")
+        return None
+    return Resolver(mode="api", store=TaskStore(out), provider=prov)
+
+
+@main.group()
+def review() -> None:
+    """Human triage of findings (decisions persist across runs)."""
+
+
+@review.command("list")
+@click.argument("out_dir", type=click.Path(exists=True, file_okay=False))
+def review_list(out_dir: str) -> None:
+    from pathlib import Path
+
+    for f in json.loads((Path(out_dir) / "findings.json").read_text("utf-8")):
+        if f["status"] in ("candidate", "insufficient_evidence", "confirmed_inconsistency"):
+            dec = (f.get("human_review") or {}).get("decision") or "-"
+            ref = "contested" if (f.get("refuter") or {}).get("contested") else ""
+            click.echo(f"{f['finding_id']}\t{f['severity']}\t{dec}\t{ref}\t"
+                       f"{f['observed'][:90]}")
+
+
+@review.command("decide")
+@click.argument("out_dir", type=click.Path(exists=True, file_okay=False))
+@click.argument("finding_id")
+@click.argument("decision", type=click.Choice(["confirmed", "false_positive",
+                                               "needs_raw_data", "note"]))
+@click.option("--note", default="")
+def review_decide(out_dir: str, finding_id: str, decision: str, note: str) -> None:
+    """Record a decision; it is applied on the next run (or case run)."""
+    from pathlib import Path
+
+    from .review.triage import record_decision
+
+    record_decision(Path(out_dir), finding_id, decision, note)
+    click.echo("recorded; rerun to update the report")
+
+
 @main.command("run")
 @click.argument("pdf", type=click.Path(exists=True, dir_okay=False))
 @click.option("--out", "out_dir", type=click.Path(file_okay=False), default=None,
@@ -312,7 +365,9 @@ def run(pdf: str, out_dir: str | None, doc_id: str | None, dpi: int, no_evidence
             from .llm import CachedProvider, get_provider
             provider = CachedProvider(get_provider("annotator"), out / "logs" / "llm_cache")
         resolver = Resolver(mode=llm, store=TaskStore(out), provider=provider)
-    res = run_pdf(pdf, out, doc_id=doc_id, dpi=dpi, evidence=not no_evidence, resolver=resolver)
+    refuter = _refuter(llm, out) if llm != "off" else None
+    res = run_pdf(pdf, out, doc_id=doc_id, dpi=dpi, evidence=not no_evidence, resolver=resolver,
+                  refuter=refuter)
     if res.understanding.pending:
         click.echo(f"{res.understanding.pending} LLM task(s) written to {out}/annotations/tasks;"
                    f" answer with `paperaudit tasks submit {out} ID FILE` and rerun")

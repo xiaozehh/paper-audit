@@ -7,6 +7,9 @@
   PyMuPDF, which is AGPL-licensed and would impose copyleft terms on an MIT project.
 
 ### Added
+- Refuter role (another model family in api mode) that can only contest findings; stable
+  finding ids; `paperaudit review list/decide` with decisions re-applied on every run; root
+  causes and a direction count per root cause in the report.
 - `paperaudit investigate authors / candidates / fetch`: seed authors → human confirmation →
   ranked candidate works with same-person tiers and reasons → human selection (budget) → open
   copies into `corpus/`, expansion edges logged with triggers.
