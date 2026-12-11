@@ -37,7 +37,20 @@ def informative(raws: list[str]) -> bool:
         return False
     if all(r in TRIVIAL for r in raws):
         return False
-    return sum(_sig_digits(r) >= 3 for r in raws) >= 3
+    # three 3-digit numbers, or two numbers with ≥4 significant digits, are unlikely to
+    # coincide by chance
+    return (sum(_sig_digits(r) >= 3 for r in raws) >= 3
+            or sum(_sig_digits(r) >= 4 for r in raws) >= 2)
+
+
+COND = re.compile(r"(\d+(?:\.\d+)?)\s*(?:-\s*)?(d\b|dim\w*|D\b|dB|km|K\b|°C|h\b|nm|"
+                  r"mm|MHz|GHz|runs?|iterations?|threshold\w*|levels?)", re.IGNORECASE)
+
+
+def conditions(caption: str) -> frozenset[str]:
+    """Numeric conditions stated in a caption ('30-dimensional', '100 km', '8 thresholds')."""
+    return frozenset(f"{float(m.group(1)):g} {m.group(2).lower()[:3]}"
+                     for m in COND.finditer(caption))
 
 
 def _clean(raw: str) -> str:
@@ -76,7 +89,10 @@ class DupTableRows:
                 continue
             first_t, first_r = hits[0]
             for t, r in hits[1:]:
-                same_label = _label(r.key) == _label(first_r.key)
+                # the same label is legitimate reuse only under the same stated conditions
+                # (a row repeated in two tables for 30 and 100 dimensions is not)
+                same_label = _label(r.key) == _label(first_r.key) and (
+                    t is first_t or conditions(t.caption) == conditions(first_t.caption))
                 anchors = [cell_anchor(ctx.doc_id, tt, rr, rr.cells[0]) for tt, rr in
                            ((first_t, first_r), (t, r))]
                 findings.append(new_finding(
@@ -98,8 +114,54 @@ class DupTableRows:
                              "do the two rows describe the same sample/configuration?"],
                 ))
         col_tested, col_findings = self._columns(ctx)
-        return make_run(self, ctx.doc_id, tested + col_tested, findings + col_findings,
-                        "rows with ≥3 informative numeric cells; columns with ≥4")
+        blk_tested, blk_findings = self._column_blocks(ctx)
+        return make_run(self, ctx.doc_id, tested + col_tested + blk_tested,
+                        findings + col_findings + blk_findings,
+                        "rows with ≥3 informative numeric cells; columns with ≥4; runs of ≥3 "
+                        "consecutive identical cells in two columns")
+
+    def _column_blocks(self, ctx: DetectorContext) -> tuple[int, list[Any]]:
+        """Two columns (e.g. two algorithms) identical over a run of consecutive rows — the
+        pattern of results copied from one method into another. A run
+        counts only if it has ≥3 rows and ≥3 cells with ≥3 significant digits."""
+        tested, findings = 0, []
+        for t in ctx.tables:
+            if t.status != "ok" or len(t.rows) < 3:
+                continue
+            ncol = len(t.columns)
+            for a in range(1, ncol):
+                for b in range(a + 1, ncol):
+                    tested += 1
+                    run: list[int] = []
+                    for i, r in enumerate([*t.rows, None]):
+                        same = False
+                        if r is not None and max(a, b) < len(r.cells):
+                            ca, cb = r.cells[a], r.cells[b]
+                            same = (ca.status == cb.status == "ok" and ca.value is not None
+                                    and _clean(ca.raw) == _clean(cb.raw))
+                        if same:
+                            run.append(i)
+                            continue
+                        raws = [_clean(t.rows[k].cells[a].raw) for k in run]
+                        if len(run) >= 3 and informative(raws) and \
+                                len(run) < len(t.rows):      # whole columns: _columns()
+                            r0, r1 = t.rows[run[0]], t.rows[run[-1]]
+                            findings.append(new_finding(
+                                ctx.doc_id, self.id, category=Category.data_reuse,
+                                severity=Severity.major,
+                                anchors=[cell_anchor(ctx.doc_id, t, r0, r0.cells[a]),
+                                         cell_anchor(ctx.doc_id, t, r0, r0.cells[b])],
+                                observed=(f"{t.id}: columns {t.columns[a]!r} and "
+                                          f"{t.columns[b]!r} are identical in {len(run)} "
+                                          f"consecutive rows ({r0.key!r} … {r1.key!r}) and "
+                                          "differ elsewhere"),
+                                expected="two methods' independent runs give different values",
+                                missing=["per-run outputs and the table-building script",
+                                         "were the two methods run from the same file?"],
+                                extra={"columns": [t.columns[a], t.columns[b]]},
+                            ))
+                        run = []
+        return tested, findings
 
     def _columns(self, ctx: DetectorContext) -> tuple[int, list[Any]]:
         tested, findings = 0, []

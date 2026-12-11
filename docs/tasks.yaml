@@ -539,7 +539,7 @@ tasks:
     milestone: M-b
     size: M
     labels: [detector]
-    status: todo
+    status: partial
     deps: [UND-02]
     desc: "拟合或测量值到最近整数/整角度/整步长的距离分布；以同文其他数据为对照组；给出与对照组的差异。"
     accept:
@@ -550,7 +550,7 @@ tasks:
     milestone: M-b
     size: M
     labels: [detector]
-    status: todo
+    status: partial
     deps: [UND-02]
     desc: "重复测量序列的相邻差分、游程检验、自相关、锯齿与周期；读图数据须考虑读数误差。"
     accept:

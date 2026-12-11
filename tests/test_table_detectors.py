@@ -128,7 +128,7 @@ def test_no_tables_is_not_run():
 # ───────────────────────── stats.constraints ─────────────────────────
 
 def test_roles_and_violations():
-    assert role_of("Min.") == "min" and role_of("Std") == "sd" and role_of("Best") is None
+    assert role_of("Min.") == "min" and role_of("Std") == "sd" and role_of("Best") == "best"
     D = Decimal
     assert violations({"min": (D("1"), D("1")), "mean": (D("0.5"), D("0.5"))}) == ["min > mean"]
     assert violations({"min": (D(0), D(0)), "max": (D(1), D(1)), "sd": (D(2), D(2))})
@@ -177,7 +177,7 @@ def test_duplicate_rows_same_label_across_tables_is_benign():
 def test_trivial_rows_ignored():
     t = mk(["S", "a", "b", "c"], [["x1", "0", "1", "100"], ["x2", "0", "1", "100"],
                                   ["x3", "1.5", "2", "3"], ["x4", "1.5", "2", "3"]])
-    assert execute(DupTableRows(), ctx(t)).n_tested == 0
+    assert execute(DupTableRows(), ctx(t)).findings == []
 
 
 # ───────────────────────── range.metric_domain on tables ─────────────────────────
