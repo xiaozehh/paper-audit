@@ -106,7 +106,8 @@ def evaluate(root: Path | None = None, out: Path | None = None,
     for case_dir, case in load_cases(root):
         work = out or Path(tempfile.mkdtemp(prefix="pa-regression-"))
         results = {d.file: run_pdf(case_dir / d.file, work / case.case_id / Path(d.file).stem,
-                                   evidence=False) for d in case.documents if d.role == "main"}
+                                   evidence=False)
+                   for d in case.documents if d.role in ("main", "si")}
 
         def fired(e: Expectation, results: dict[str, Any] = results) -> bool:
             res = results.get(e.doc)
