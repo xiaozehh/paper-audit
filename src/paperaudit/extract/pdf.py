@@ -304,6 +304,35 @@ class PdfDocument:
     def text_quality(self, page: int) -> TextQuality:
         return assess_text(self.text(page), page)
 
+    def image_array(self, page: int, image: ImageObject) -> Any:
+        """Decoded RGB pixels (numpy uint8, H×W×3) of one image placement, at its native
+        resolution; ``None`` if no matching image object can be decoded."""
+        import numpy as np
+
+        _, pdfium = _require_backends()
+        doc = pdfium.PdfDocument(str(self.path))
+        try:
+            # images inside form XObjects report local bounds, so match by pixel size
+            best = None
+            for obj in doc[page - 1].get_objects(filter=[pdfium.raw.FPDF_PAGEOBJ_IMAGE],
+                                                 max_depth=3):
+                try:
+                    size = tuple(obj.get_px_size())
+                except Exception:       # noqa: BLE001, S112 - undecodable object
+                    continue
+                if size == (image.src_width, image.src_height):
+                    best = obj
+                    break
+            if best is None:
+                return None
+            try:
+                pil = best.get_bitmap(render=False).to_pil().convert("RGB")
+            except Exception:       # noqa: BLE001 - undecodable filter: skip the image
+                return None
+            return np.array(pil, dtype=np.uint8, copy=True)   # own the pixels before close
+        finally:
+            doc.close()
+
     def render(self, page: int, dpi: int, out_dir: str | Path) -> Path:
         """Render one page to ``out_dir/p{page:04d}@{dpi}dpi.png`` and return the path."""
         _, pdfium = _require_backends()
