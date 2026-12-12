@@ -16,7 +16,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-      - run: pip install -e ".[dev,pdf]"
+      - run: sudo apt-get install -y --no-install-recommends tesseract-ocr
+      - run: pip install -e ".[dev,pdf,ocr]" opencv-python-headless
       - run: ruff check .
       - run: mypy
       - run: pytest -q

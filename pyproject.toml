@@ -55,7 +55,8 @@ ignore_missing_imports = true
 warn_unused_ignores = true
 
 [[tool.mypy.overrides]]
-module = ["numpy", "numpy.*", "pdfplumber.*", "pdfminer.*", "pypdfium2.*", "PIL.*"]
+module = ["numpy", "numpy.*", "pdfplumber.*", "pdfminer.*", "pypdfium2.*", "PIL.*", "cv2", "cv2.*",
+          "pytesseract.*"]
 follow_imports = "skip"
 follow_imports_for_stubs = true
 

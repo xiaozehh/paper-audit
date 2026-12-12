@@ -968,7 +968,15 @@ def _tick_and_edge_paths(segs: list[Seg], box: BBox, near: float = 1.0) -> set[i
 def extract_figure_curves(doc: PdfDocument, loc: Located) -> FigureCurves:
     if loc.region is None:
         return FigureCurves(loc.id, loc.page, [], [], ["no figure region"])
-    return curves_in_region(doc, loc.page, loc.region, loc.id)
+    fc = curves_in_region(doc, loc.page, loc.region, loc.id)
+    if not fc.boxes:
+        from .raster_curves import raster_curves
+
+        rc = raster_curves(doc, loc.page, loc.region, loc.id)
+        if rc is not None and rc.boxes:
+            rc.notes = [*fc.notes, "digitised from the embedded bitmap", *rc.notes]
+            return rc
+    return fc
 
 
 def curves_in_region(doc: PdfDocument, page: int, region: BBox, figure: str,
