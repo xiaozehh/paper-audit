@@ -88,9 +88,12 @@ def _json_default(o: Any) -> Any:
 
 def run_pdf(pdf: str | Path, out_dir: str | Path, doc_id: str | None = None,
             dpi: int = 150, evidence: bool = True, curves: bool = True,
-            resolver: Resolver | None = None, refuter: Resolver | None = None) -> RunResult:
+            resolver: Resolver | None = None, refuter: Resolver | None = None,
+            detectors: bool = True) -> RunResult:
     """Audit one PDF. With a ``resolver`` the LLM layer proposes claims and table labels first
-    (in agent-hosted mode unanswered tasks are written and the run continues without them)."""
+    (in agent-hosted mode unanswered tasks are written and the run continues without them).
+    ``detectors=False`` only extracts (tables, values, curves): the cheap fingerprinting pass of
+    a paper set, where deep audits are triggered by cross-paper hits."""
     pdf, out = Path(pdf), Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     with PdfDocument(pdf) as doc:
@@ -113,10 +116,12 @@ def run_pdf(pdf: str | Path, out_dir: str | Path, doc_id: str | None = None,
             available.add("curves")
         ctx = DetectorContext(doc_id=doc_id, values=values, tables=tables, curves=curve_list,
                               available=available, text=document_text(layout))
-        runs = [execute(factory(), ctx) for factory in all_detectors().values()]
+        runs = ([execute(factory(), ctx) for factory in all_detectors().values()]
+                if detectors else [])
         findings = [f for r in runs for f in r.findings]
         text = document_text(layout)
-        findings += text_tables.apply(doc_id, text, values, findings, u.claim_card)
+        if detectors:
+            findings += text_tables.apply(doc_id, text, values, findings, u.claim_card)
         assign_ids(findings)
         refuter_pending = 0
         if refuter is not None:

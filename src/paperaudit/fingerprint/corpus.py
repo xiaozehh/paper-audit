@@ -71,8 +71,9 @@ class Paper:
         return len(words) >= 4 and sum(w in text for w in words) >= 0.8 * len(words)
 
 
-def index_pdf(pdf: Path, out: Path) -> Paper:
-    res = run_pdf(pdf, out / pdf.stem, evidence=False)
+def index_pdf(pdf: Path, out: Path, deep: bool = False) -> Paper:
+    """Fingerprint one paper. ``deep`` also runs the single-paper detectors."""
+    res = run_pdf(pdf, out / pdf.stem, evidence=False, detectors=deep)
     with PdfDocument(pdf) as d:
         first = d.text(1)
     doi = next((m.group(0).rstrip(".,;)") for m in DOI_RE.finditer(first)), None)
@@ -169,11 +170,24 @@ def recurrence(papers: list[Paper]) -> tuple[dict[str, dict[str, int]], list[str
     return table, recurring
 
 
-def run_set(pdfs: list[Path], out: Path) -> dict[str, Any]:
+def run_set(pdfs: list[Path], out: Path, seed: Path | None = None,
+            deep_all: bool = False) -> dict[str, Any]:
+    """Compare a paper set; deep-audit only where a trigger fires.
+
+    Every paper is fingerprinted (extraction only). Single-paper detectors then run on the seed
+    and on papers with a cross-paper match — not on the whole set: the reviews found that
+    deep-auditing a group's other papers without a trigger rarely pays (``deep_all`` overrides,
+    and the report says so)."""
     out.mkdir(parents=True, exist_ok=True)
     papers = [index_pdf(p, out / "papers") for p in pdfs]
     findings = compare(papers)
-    table, recurring = recurrence(papers)
+    hit = {an.doc_id for f in findings for an in f.anchors}
+    deep = [i for i, p in enumerate(papers)
+            if deep_all or p.doc_id in hit or (seed is not None and pdfs[i] == seed)]
+    for i in deep:
+        papers[i] = index_pdf(pdfs[i], out / "papers", deep=True)
+    skipped = [p.name for i, p in enumerate(papers) if i not in deep]
+    table, recurring = recurrence([papers[i] for i in deep])
     (out / "findings.json").write_text(
         json.dumps([f.model_dump(mode="json") for f in findings], indent=1), "utf-8")
     detectors = sorted({d for c in table.values() for d in c})
@@ -186,7 +200,11 @@ def run_set(pdfs: list[Path], out: Path) -> dict[str, Any]:
         L.append(f"- [{f.severity.value}] `{f.detector}` — {f.observed} — reuse class: "
                  f"{f.extra.get('reuse_class') or 'undetermined'}; disclosed: "
                  f"{f.p_questions.disclosed if f.p_questions else None}")
-    L += ["", "## Recurrence (open findings per paper and detector)", ""]
+    L += ["", "## Deep audits", "",
+          ("All papers (deep_all)." if deep_all else
+           f"Seed and papers with a cross-paper match: {len(deep)}. Fingerprint only, no "
+           f"trigger: {', '.join(skipped) if skipped else 'none'}."),
+          "", "## Recurrence (open findings per deep-audited paper and detector)", ""]
     if detectors:
         L.append("| paper | " + " | ".join(f"`{d.split('.v')[0]}`" for d in detectors) + " |")
         L.append("|---|" + "---:|" * len(detectors))
@@ -200,5 +218,6 @@ def run_set(pdfs: list[Path], out: Path) -> dict[str, Any]:
     L += ["", "Per-paper reports: " + ", ".join(f"`papers/{p.name}/report/REPORT.md`"
                                                for p in papers), ""]
     (out / "CORPUS.md").write_text("\n".join(L), "utf-8")
-    return {"papers": [p.name for p in papers], "matches": len(findings),
+    return {"papers": [p.name for p in papers], "deep": [papers[i].name for i in deep],
+            "fingerprint_only": skipped, "matches": len(findings),
             "recurring": recurring, "report": str(out / "CORPUS.md")}
