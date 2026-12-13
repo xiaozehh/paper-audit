@@ -60,7 +60,36 @@ def http(case):
     return HttpClient(case / "logs" / "http", mode="online", transport=FakeTransport())
 
 
+def seed_finding(case, severity="major", status="candidate", core=False, docs=("D-1",)):
+    d = case / "work" / "seed"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "findings.json").write_text(json.dumps({"findings": [{
+        "id": "F-001", "detector": "recompute.derived.v1", "severity": severity,
+        "status": status, "observed": "synthetic", "extra": {"core": core},
+        "anchors": [{"doc_id": x} for x in docs]}]}))
+
+
+def test_expansion_needs_a_trigger(case):
+    from paperaudit.investigate.triggers import find_triggers
+
+    seed = seed_work("10.5555/seed", http(case))
+    data = yaml.safe_load(write_authors(case, seed).read_text())
+    data["authors"][0]["confirmed"] = True
+    (case / "investigate" / "authors.yaml").write_text(yaml.safe_dump(data))
+    with pytest.raises(ValueError, match="no expansion trigger"):
+        write_candidates(case, seed, http(case))
+    seed_finding(case, severity="minor")                       # minor: still no trigger
+    with pytest.raises(ValueError, match="no expansion trigger"):
+        write_candidates(case, seed, http(case))
+    assert write_candidates(case, seed, http(case), reason="editor asked")   # manual, logged
+    seed_finding(case, severity="minor", core=True, docs=("D-1", "D-2"))
+    assert [t.rule for t in find_triggers(case)] == ["X4"]
+    seed_finding(case, severity="major", status="explained_benign")
+    assert find_triggers(case) == []
+
+
 def test_expansion_needs_confirmation_then_ranks(case):
+    seed_finding(case)
     seed = seed_work("10.5555/seed", http(case))
     path = write_authors(case, seed)
     data = yaml.safe_load(path.read_text())
@@ -74,13 +103,16 @@ def test_expansion_needs_confirmation_then_ranks(case):
     path.write_text(yaml.safe_dump(data))
     cands = {c.doi: c for c in write_candidates(case, seed, http(case))}
     assert cands["10.5555/a1"].tier == "high" and cands["10.5555/a1"].found_by == "orcid"
-    assert cands["10.5555/a1"].score > cands["10.5555/a2"].score       # topic overlap
+    assert cands["10.5555/a1"].score >= cands["10.5555/a2"].score      # tie-break only
+    assert all(c.relation in ("cited_by_seed", "cites_seed", "same_lineage", "other_direction")
+               for c in cands.values())
     assert cands["10.5555/c1"].tier == "high"        # shared co-author and affiliation
     assert cands["10.5555/c2"].tier == "unlikely"    # same name, nothing else in common
     assert "found by name only" in cands["10.5555/c2"].reasons
 
 
 def test_fetch_logs_edges_and_respects_budget(case):
+    seed_finding(case)
     seed = seed_work("10.5555/seed", http(case))
     data = yaml.safe_load(write_authors(case, seed).read_text())
     data["authors"][0]["confirmed"] = True

@@ -193,8 +193,11 @@ def set_add(case_dir: str, pdfs: tuple[str, ...]) -> None:
 
 @paper_set.command("run")
 @click.argument("case_dir", type=click.Path(exists=True, file_okay=False))
-def set_run(case_dir: str) -> None:
-    """Audit every PDF in corpus/ (plus the case's main paper) and compare them."""
+@click.option("--deep-all", is_flag=True,
+              help="Deep-audit every paper, not only the seed and papers with a match.")
+def set_run(case_dir: str, deep_all: bool) -> None:
+    """Fingerprint every PDF in corpus/ (plus the case's main paper) and compare them; deep
+    audits run on the seed and on papers with a cross-paper match."""
     from pathlib import Path
 
     from .case import case_pdfs
@@ -204,7 +207,8 @@ def set_run(case_dir: str) -> None:
     pdfs = sorted((d / "corpus").glob("*.pdf"))
     main_pdfs = case_pdfs(d)[:1]
     summary = run_set(main_pdfs + [p for p in pdfs if p.name not in {m.name for m in main_pdfs}],
-                      d / "work" / "set")
+                      d / "work" / "set", seed=main_pdfs[0] if main_pdfs else None,
+                      deep_all=deep_all)
     click.echo(json.dumps(summary, indent=1))
 
 
@@ -252,8 +256,11 @@ def inv_authors(case_dir: str, doi: str | None) -> None:
 @click.argument("case_dir", type=click.Path(exists=True, file_okay=False))
 @click.option("--doi", default=None)
 @click.option("--budget", default=15, show_default=True, help="max works to add")
-def inv_candidates(case_dir: str, doi: str | None, budget: int) -> None:
-    """Step 2: candidate works of the confirmed authors, ranked with reasons."""
+@click.option("--reason", default=None,
+              help="expand without an X1/X4 trigger; the reason is logged on every edge")
+def inv_candidates(case_dir: str, doi: str | None, budget: int, reason: str | None) -> None:
+    """Step 2: candidate works of the confirmed authors, ranked by relation to the seed.
+    Needs a trigger (X1 A-level finding in the seed, X4 cross-document hit on a core result)."""
     from pathlib import Path
 
     from .investigate.expand import seed_work, write_candidates
@@ -261,7 +268,7 @@ def inv_candidates(case_dir: str, doi: str | None, budget: int) -> None:
     http = _http(case_dir)
     try:
         cands = write_candidates(Path(case_dir), seed_work(_seed(case_dir, doi), http), http,
-                                 budget)
+                                 budget, reason)
     except ValueError as e:
         raise click.ClickException(str(e)) from e
     click.echo(f"{len(cands)} candidates in investigate/candidates.md; select in "

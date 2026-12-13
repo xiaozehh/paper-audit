@@ -4,9 +4,12 @@ Three steps, each ending in a file the user edits:
 
 1. ``authors``    — the seed paper's authors → ``investigate/authors.yaml``; the user sets
                     ``confirmed: true`` for the people to follow (nothing expands without it).
-2. ``candidates`` — their other works, each with a same-person tier and a relevance score with
-                    reasons → ``investigate/candidates.yaml`` / ``.md``; the user sets
-                    ``selected: true``.
+2. ``candidates`` — only when a trigger fired (triggers.py: X1 A-level finding in the seed,
+                    X4 cross-document hit on a main result). Their other works, each with a
+                    same-person tier and a *relation* to the seed: cited by the seed, citing
+                    it, same experiment lineage, or another direction (not recommended: the
+                    reviews found other research directions of a group rarely pay) →
+                    ``investigate/candidates.yaml`` / ``.md``; the user sets ``selected: true``.
 3. ``fetch``      — selected works: open copies go to ``corpus/``, the rest to ``needs.md``;
                     every expansion is logged in ``expansion_edge.jsonl`` with its trigger
                     (triggers.yaml) and the human approval. Then ``paperaudit set run``.
@@ -57,6 +60,28 @@ def _words(title: str | None) -> set[str]:
     return {w for w in re.findall(r"[a-z]{4,}", (title or "").lower()) if w not in STOP}
 
 
+RELATION_RANK = {"cited_by_seed": 3, "cites_seed": 2, "same_lineage": 1, "other_direction": 0}
+
+
+def _dois(refs: Any) -> set[str]:
+    return {normalize_doi(r.doi) for r in refs or [] if getattr(r, "doi", None)}
+
+
+def relation(work: Work, seed: Work, person: dict[str, Any]) -> str:
+    """How a candidate connects to the seed's evidence (data, baselines, experiment)."""
+    doi = normalize_doi(work.doi)
+    if doi in _dois(seed.references):
+        return "cited_by_seed"
+    if normalize_doi(seed.doi) in _dois(work.references):
+        return "cites_seed"
+    same_first = bool(work.authors and seed.authors
+                      and _key(work.authors[0]) == _key(seed.authors[0]))
+    near = bool(work.year and seed.year and abs(work.year - seed.year) <= 3)
+    if same_first and near:
+        return "same_lineage"
+    return "other_direction"
+
+
 @dataclass
 class Candidate:
     doi: str
@@ -66,6 +91,7 @@ class Candidate:
     found_by: str                       # orcid | openalex | name
     tier: str                           # high | check | unlikely
     score: float
+    relation: str = "other_direction"
     reasons: list[str] = field(default_factory=list)
     position: str = ""                  # the followed author's position on the seed paper
     selected: bool = False
@@ -153,21 +179,30 @@ def assess(work: Work, person: dict[str, Any], seed: Work, found_by: str) -> Can
         reasons.append(f"{len(shared)} co-author(s) from the seed: {', '.join(shared[:4])}")
     if inst:
         reasons.append("shared affiliation")
+    rel = relation(work, seed, person)
+    reasons.insert(0, {"cited_by_seed": "cited by the seed (possible baseline / data source)",
+                       "cites_seed": "cites the seed (possible reuse of its data)",
+                       "same_lineage": "same first author within 3 years (same experiment?)",
+                       "other_direction": "no citation link: other direction, not "
+                                          "recommended without a specific reason"}[rel])
     if overlap:
-        reasons.append(f"title words in common: {', '.join(sorted(overlap)[:6])}")
+        reasons.append(f"title words in common (tie-break only): {', '.join(sorted(overlap)[:6])}")
     if found_by == "name":
         reasons.append("found by name only")
     tier = ("high" if found_by == "orcid" or (shared and inst) else
             "check" if shared or inst or found_by == "openalex" else "unlikely")
-    score = round(3 * min(len(shared), 3) + 10 * jacc + (2 if inst else 0)
-                  + (1 if work.year and seed.year and abs(work.year - seed.year) <= 3 else 0), 2)
+    # relation to the seed's evidence decides; title overlap only breaks ties
+    score = round(10 * RELATION_RANK[rel] + jacc, 2)
     return Candidate(doi=normalize_doi(work.doi), title=work.title, year=work.year,
                      author=person["name"], found_by=found_by, tier=tier, score=score,
-                     reasons=reasons, position=str(person.get("position", "")))
+                     reasons=reasons, position=str(person.get("position", "")), relation=rel)
 
 
 def write_candidates(case: Path, seed: Work, http: HttpClient,
-                     budget: int = DEFAULT_BUDGET) -> list[Candidate]:
+                     budget: int = DEFAULT_BUDGET, reason: str | None = None) -> list[Candidate]:
+    from .triggers import require_triggers
+
+    triggers = require_triggers(case, reason)
     inv = case / "investigate"
     people = [a for a in yaml.safe_load((inv / "authors.yaml").read_text("utf-8"))["authors"]
               if a.get("confirmed")]
@@ -184,16 +219,22 @@ def write_candidates(case: Path, seed: Work, http: HttpClient,
             if doi not in seen or c.score > seen[doi].score:
                 seen[doi] = c
     order = {"high": 0, "check": 1, "unlikely": 2}
-    cands = sorted(seen.values(), key=lambda c: (order[c.tier], -c.score))
+    cands = sorted(seen.values(), key=lambda c: (-RELATION_RANK[c.relation], order[c.tier],
+                                                 -c.score))
+    trig = [t.__dict__ for t in triggers]
     (inv / "candidates.yaml").write_text(yaml.safe_dump(
-        {"budget": budget, "note": "set selected: true for the works to add (at most budget)",
+        {"budget": budget, "triggers": trig,
+         "note": "set selected: true for the works to add (at most budget)",
          "candidates": [c.__dict__ for c in cands]}, allow_unicode=True, sort_keys=False),
         "utf-8")
     L = [f"# Candidate works ({len(cands)})", "",
-         "Tier is a same-person estimate, not a decision. Select in candidates.yaml.", "",
-         "| tier | score | year | title | author | reasons | DOI |", "|---|---:|---|---|---|---|---|"]
+         "Triggers: " + "; ".join(f"{t.rule} ({t.reason})" for t in triggers), "",
+         ("Ranked by relation to the seed's evidence; tier is a same-person estimate. "
+          "Select in candidates.yaml."), "",
+         "| relation | tier | year | title | author | reasons | DOI |",
+         "|---|---|---|---|---|---|---|"]
     for c in cands:
-        L.append(f"| {c.tier} | {c.score} | {c.year or ''} | {(c.title or '')[:70]} | "
+        L.append(f"| {c.relation} | {c.tier} | {c.year or ''} | {(c.title or '')[:70]} | "
                  f"{c.author} | {'; '.join(c.reasons)} | {c.doi} |")
     (inv / "candidates.md").write_text("\n".join(L) + "\n", "utf-8")
     return cands
@@ -212,6 +253,7 @@ def fetch_selected(case: Path, http: HttpClient | None, email: str | None) -> di
     if len(chosen) > budget:
         raise ValueError(f"{len(chosen)} selected, budget is {budget}: raise it explicitly")
     seed = yaml.safe_load((inv / "authors.yaml").read_text("utf-8"))["seed"]
+    trig = data.get("triggers") or []
     fetched: list[str] = []
     missing: list[str] = []
     edges = inv / "expansion_edge.jsonl"
@@ -220,10 +262,12 @@ def fetch_selected(case: Path, http: HttpClient | None, email: str | None) -> di
             ref = RefEntry(number=f"x{i}", text=c.get("title") or c["doi"], doi=c["doi"])
             f: Fetch = fetch_reference(ref, http, email, case / "corpus")
             (fetched if f.path else missing).append(c["doi"])
-            # X1: follow the first author; X4: group-level (PI or other authors)
-            first = str(c.get("position", "")).startswith("first")
-            edge = ExpansionEdge(from_doc=seed, to_doc=c["doi"], trigger="X1" if first else "X4",
-                                 reason=f"{c['author']}: {'; '.join(c.get('reasons', []))}",
+            # the trigger is what the evidence showed (X1/X4/manual), not the author position
+            rule = "+".join(sorted({t["rule"] for t in trig})) or "manual"
+            why = "; ".join(t["reason"] for t in trig)[:300]
+            edge = ExpansionEdge(from_doc=seed, to_doc=c["doi"], trigger=rule,
+                                 reason=(f"{why} | {c['author']} [{c.get('relation')}]: "
+                                         f"{'; '.join(c.get('reasons', []))}"),
                                  approved_by_human=True, status="fetched" if f.path else
                                  "needs_file", outcome=f.reason)
             log.write(json.dumps(edge.model_dump(), ensure_ascii=False) + "\n")
