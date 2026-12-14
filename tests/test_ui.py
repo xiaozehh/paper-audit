@@ -36,3 +36,13 @@ def test_ui_pages_and_decision(tmp_path):
         assert urllib.request.urlopen(base + "/").status == 200
     finally:
         srv.shutdown()
+
+
+def test_overlay_svg():
+    from paperaudit.ui import overlay_svg
+
+    a = {"id": "Fig. 1/r0/s0", "x_scale": "log", "y_scale": "log",
+         "points": [[1, 1e-13], [10, 1e-14], [100, 1e-15]]}
+    b = dict(a, id="Fig. 2/r0/s0")
+    svg = overlay_svg([a, b], [10.0])
+    assert svg.startswith("<svg") and svg.count("<circle") == 6 and 'r="5"' in svg

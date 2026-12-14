@@ -948,9 +948,9 @@ tasks:
     milestone: M-d
     size: M
     labels: [ui]
-    status: todo
+    status: partial
     deps: [UI-01]
-    desc: "曲线叠加、图片闪烁/滑动/差分对比、表格并排。"
+    desc: "曲线叠加、图片闪烁/滑动/差分对比、表格并排。 已完成 v1：曲线重复 finding 在网页中以 SVG 叠加两条曲线（共享对数/线性轴），重合的 x 点放大显示；图片类沿用证据截图并排。待做：图片闪烁/差分、表格并排。"
     accept:
       - "任意两个指纹命中可并排查看"
 
