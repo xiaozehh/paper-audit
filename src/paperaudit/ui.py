@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import html
 import json
+import math
+import re
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -73,9 +75,66 @@ def overview(case: Path) -> bytes:
     return page(f"Case {case.name}", body)
 
 
+CURVE_ID = re.compile(r"(Fig(?:ure)?\.? ?S?\d+[^,\s]*/\S+|Fig(?:ure)?\.? ?S?\d+:p\d+:c\d+)")
+
+
+def curve_index(run: Path) -> dict[str, dict[str, Any]]:
+    p = run / "curves.json"
+    if not p.exists():
+        return {}
+    return {c["id"]: c for fig in json.loads(p.read_text("utf-8")) for c in fig.get("curves", [])
+            if c.get("points")}
+
+
+def overlay_svg(curves: list[dict[str, Any]], highlight: list[float] | None = None) -> str:
+    """Two (or more) curves on shared axes (log where both are log), as inline SVG (UI-02)."""
+    colours = ["#0b57d0", "#d93025", "#188038", "#e37400"]
+    logx = all(c.get("x_scale") == "log" for c in curves)
+    logy = all(c.get("y_scale") == "log" for c in curves)
+
+    def tx(v: float, log: bool) -> float | None:
+        if log:
+            return math.log10(v) if v > 0 else None
+        return v
+
+    pts: list[list[tuple[float, float]]] = []
+    for c in curves:
+        row = []
+        for x, y in c["points"]:
+            px, py = tx(x, logx), tx(y, logy)
+            if px is not None and py is not None:
+                row.append((px, py))
+        pts.append(row)
+    flat = [p for ps in pts for p in ps]
+    if not flat:
+        return ""
+    x0, x1 = min(p[0] for p in flat), max(p[0] for p in flat)
+    y0, y1 = min(p[1] for p in flat), max(p[1] for p in flat)
+    W, H, m = 520, 260, 30
+    sx = (W - 2 * m) / ((x1 - x0) or 1)
+    sy = (H - 2 * m) / ((y1 - y0) or 1)
+    out = [f'<svg width="{W}" height="{H}" style="border:1px solid #eee">']
+    hx = {round(tx(v, logx) or 0, 3) for v in highlight or [] if v > 0 or not logx}
+    for k, ps in enumerate(pts):
+        col = colours[k % len(colours)]
+        xy = [(m + (x - x0) * sx, H - m - (y - y0) * sy) for x, y in ps]
+        out.append('<polyline fill="none" stroke-width="1" stroke="{}" points="{}"/>'.format(
+            col, " ".join(f"{a:.1f},{b:.1f}" for a, b in xy)))
+        for (a, b), (x, _) in zip(xy, ps, strict=True):
+            big = round(x, 3) in hx
+            out.append(f'<circle cx="{a:.1f}" cy="{b:.1f}" r="{5 if big else 3}" fill="{col}" '
+                       f'fill-opacity="{0.9 if big else 0.5}"/>')
+        out.append(f'<text x="{m + 4}" y="{14 + 14 * k}" fill="{col}" font-size="11">'
+                   f'{e(curves[k]["id"])}</text>')
+    out.append(f'<text x="{m}" y="{H - 8}" font-size="10" fill="#777">x {"log" if logx else "lin"}'
+               f' · y {"log" if logy else "lin"} · large dots: coinciding x</text></svg>')
+    return "".join(out)
+
+
 def run_page(case: Path, name: str) -> bytes:
     run = case / "work" / name
     fs = load_findings(run)
+    cidx = curve_index(run)
     fs.sort(key=lambda f: (f.get("status") not in OPEN,
                            ["critical", "major", "minor", "info"].index(f.get("severity", "info"))
                            if f.get("severity") in ("critical", "major", "minor", "info") else 4))
@@ -88,6 +147,12 @@ def run_page(case: Path, name: str) -> bytes:
                               + (f' <span class=muted>“{e(a.get("verbatim", "")[:200])}”</span>'
                                  if a.get("verbatim") else "") for a in f.get("anchors", []))
         review = (f.get("human_review") or {}).get("decision")
+        if str(f.get("detector", "")).startswith(("dup.curves", "corpus")):
+            ids = [m.group(1) for a in f.get("anchors", [])
+                   for m in [CURVE_ID.search(a.get("locator", ""))] if m]
+            cs = [cidx[i] for i in ids if i in cidx]
+            if len(cs) >= 2:
+                imgs = overlay_svg(cs, (f.get("extra") or {}).get("x")) + imgs
         buttons = "".join(
             f'<button name=decision value="{d}">{d}</button>' for d in sorted(DECISIONS))
         out.append(
