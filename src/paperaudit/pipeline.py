@@ -87,6 +87,21 @@ def _json_default(o: Any) -> Any:
     raise TypeError(type(o).__name__)
 
 
+def _merge_quantities(out_dir: Path, items: list[Any]) -> None:
+    """LLM-proposed quantities join quantities.yaml (person-supplied entries are kept); the
+    physics engine accepts only entries whose quote occurs in the paper."""
+    import yaml
+
+    p = Path(out_dir) / "quantities.yaml"
+    data = (yaml.safe_load(p.read_text("utf-8")) or {}) if p.exists() else {}
+    for it in items:
+        entry = {"value": float(it.value), "quote": it.quote, "by": "llm"}
+        if entry not in data.setdefault(it.name, []):
+            data[it.name].append(entry)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=True), "utf-8")
+
+
 def _panel_ref(curve_id: str) -> str:
     """'Fig. 3, panel 5, …' or 'Fig. 3/r5/s1' → 'Fig. 3#f' (panels in reading order)."""
     m = re.match(r"(.+?), panel (\d+)", curve_id) or re.match(r"(.+?)/r(\d+)/", curve_id)
@@ -126,6 +141,8 @@ def run_pdf(pdf: str | Path, out_dir: str | Path, doc_id: str | None = None,
         text = document_text(layout)
         if text.strip():
             available.add("text")
+        if u.quantities and u.quantities.items:
+            _merge_quantities(Path(out_dir), u.quantities.items)
         ctx = DetectorContext(doc_id=doc_id, values=values, tables=tables, curves=curve_list,
                               available=available, text=text, config={"work_dir": str(out_dir)})
         runs = ([execute(factory(), ctx) for factory in all_detectors().values()]

@@ -95,6 +95,42 @@ def table_task(table: Table) -> tuple[Task, str]:
     return task, context
 
 
+class QuantityValue(BaseModel):
+    name: str = Field(description="one of the requested quantity names")
+    value: float = Field(description="the value converted to the SI base unit named")
+    quote: str = Field(description="verbatim text from the paper that states the value")
+
+
+class Quantities(BaseModel):
+    items: list[QuantityValue] = Field(default_factory=list)
+
+
+def wanted_quantities(text: str) -> dict[str, str]:
+    """Inputs of physics rules that the text patterns did not find: name → description."""
+    from ..detectors.t0.physics import extract, load_rules
+
+    rules, specs = load_rules()
+    out: dict[str, str] = {}
+    for rule in rules.values():
+        for q in rule.get("inputs") or []:
+            spec = specs.get(q) or {}
+            if q not in out and not extract(text, spec):
+                out[q] = str(spec.get("describe") or q.replace("_", " "))
+    return out
+
+
+def quantities_task(text: str, wanted: dict[str, str]) -> Task:
+    names = "\n".join(f"- {k}: {v}" for k, v in wanted.items())
+    return Task(
+        kind="quantities", answer_model=Quantities, context=text[:MAX_CONTEXT],
+        meta={"wanted": sorted(wanted)},
+        instructions=("Find values the paper states for these quantities. Suffixes give the "
+                      "SI unit to convert to (_s seconds, _hz hertz, _px pixels; none = "
+                      "dimensionless). Give only values the paper states, each with the "
+                      "verbatim text that states it; skip a quantity the paper does not "
+                      f"state. Never compute or estimate.\n{names}"))
+
+
 # ───────────────────────────── applying answers ─────────────────────────────
 
 @dataclass
@@ -103,6 +139,7 @@ class Understanding:
     table_labels: dict[str, TableLabels] = field(default_factory=dict)
     pending: int = 0
     notes: list[str] = field(default_factory=list)
+    quantities: Quantities | None = None
 
 
 def understand(resolver: Resolver, layout: DocumentLayout, located: list[Located],
@@ -134,6 +171,16 @@ def understand(resolver: Resolver, layout: DocumentLayout, located: list[Located
         labels.own_columns = [x for x in labels.own_columns if x in cols]
         labels.columns = [c for c in labels.columns if c.column in cols]
         u.table_labels[t.id] = labels
+    text = document_text(layout)
+    wanted = wanted_quantities(text)
+    if wanted:
+        q = resolver.resolve(quantities_task(text, wanted), text)
+        if q is None:
+            u.pending += 1
+        else:
+            assert isinstance(q, Quantities)
+            q.items = [it for it in q.items if it.name in wanted]
+            u.quantities = q
     return u
 
 
