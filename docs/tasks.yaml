@@ -937,9 +937,9 @@ tasks:
     milestone: M-d
     size: L
     labels: [ui]
-    status: todo
+    status: partial
     deps: [REV-04, INV-04]
-    desc: "FastAPI + 轻量前端：案例概览、needs、作者确认、候选勾选、finding 分诊（页面截图高亮）。只监听本机。"
+    desc: "FastAPI + 轻量前端：案例概览、needs、作者确认、候选勾选、finding 分诊（页面截图高亮）。只监听本机。 已完成 v1（标准库 http.server，无新依赖，只监听 127.0.0.1）：paperaudit ui CASE：案例概览与 needs、逐条 finding（证据截图、决定按钮写入 review_decision.jsonl）、作者确认、候选勾选（超预算拒绝保存）。论文文本一律转义。待做：直接触发重跑、比对视图（UI-02）。"
     accept:
       - "完整走完一个案例无需命令行"
 

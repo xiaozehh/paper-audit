@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen_tasks_md.py` 从 `docs/tasks.yaml` 生成，请勿手改。
 > 修改任务请编辑 `docs/tasks.yaml`，然后重新生成。
 
-共 103 项：✅ 已完成 21 · 🟡 部分完成 48 · ⬜ 未开始 34
+共 103 项：✅ 已完成 21 · 🟡 部分完成 49 · ⬜ 未开始 33
 
 规模：S ≤ 1 天 · M 2–4 天 · L ≥ 1 周
 
@@ -1069,7 +1069,7 @@ XRD/XPS/TDS 积分与单位、位错密度公式、热物性合理范围、工�
 | 🟡 | [INV-04](#inv-04) | 扩展边与人工勾选 | M | INV-03 | investigate, ui |
 | 🟡 | [INV-05](#inv-05) | 停止规则与预算 | S | INV-04 | investigate |
 | ⬜ | [INV-06](#inv-06) | PI 对照流程（X5） | M | INV-04 | investigate |
-| ⬜ | [UI-01](#ui-01) | 本地 Web 界面 | L | REV-04, INV-04 | ui |
+| 🟡 | [UI-01](#ui-01) | 本地 Web 界面 | L | REV-04, INV-04 | ui |
 | ⬜ | [UI-02](#ui-02) | 比对视图 | M | UI-01 | ui |
 
 ### INV-01
@@ -1146,9 +1146,9 @@ OpenAlex 作者、ORCID、单位、合作者网络；分为 高置信 / 待确�
 
 ### UI-01
 
-**本地 Web 界面** （⬜ todo · 规模 L）
+**本地 Web 界面** （🟡 partial · 规模 L）
 
-FastAPI + 轻量前端：案例概览、needs、作者确认、候选勾选、finding 分诊（页面截图高亮）。只监听本机。
+FastAPI + 轻量前端：案例概览、needs、作者确认、候选勾选、finding 分诊（页面截图高亮）。只监听本机。 已完成 v1（标准库 http.server，无新依赖，只监听 127.0.0.1）：paperaudit ui CASE：案例概览与 needs、逐条 finding（证据截图、决定按钮写入 review_decision.jsonl）、作者确认、候选勾选（超预算拒绝保存）。论文文本一律转义。待做：直接触发重跑、比对视图（UI-02）。
 
 验收标准：
 
