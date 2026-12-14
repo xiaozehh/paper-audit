@@ -18,6 +18,7 @@ class Tier(str, Enum):
 
 class Category(str, Enum):
     numeric_inconsistency = "numeric_inconsistency"
+    identity_conflict = "identity_conflict"
     data_reuse = "data_reuse"
     statistical_anomaly = "statistical_anomaly"
     methodology = "methodology"
