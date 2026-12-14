@@ -71,6 +71,23 @@ def _pools(values: list[Any], curves: list[Any], tables: list[Any] | None = None
     return pools
 
 
+FURNITURE = re.compile(r"Downloaded from|doi\.org|https?://|pubs\.|Cite This", re.IGNORECASE)
+
+
+def _citation_or_furniture(sentence: str, raw: str) -> bool:
+    """Reference superscripts ('coupling.45,46', 'activity.24'), DOIs, page furniture."""
+    if FURNITURE.search(sentence):
+        return True
+    for m in re.finditer(re.escape(raw), sentence):
+        before = sentence[max(0, m.start() - 1):m.start()]
+        after = sentence[m.end():m.end() + 1]
+        if before and (before.isalpha() or before in ".)") and after in ("", ",", " ", "−", "-"):
+            return True        # glued to the preceding word/period: a citation number
+        if before == "/" or sentence[max(0, m.start() - 3):m.start()] == "10.":
+            return True
+    return False
+
+
 def _found(raw: str, value: Decimal, pool: list[tuple[Decimal, bool]]) -> bool:
     lo, hi = _text_interval(raw, value)
     v = abs(value)
@@ -95,7 +112,7 @@ def apply(doc_id: str, text: str, values: list[Any], curves: list[Any],
             continue
         pool = [p for r in avail for p in pools[r]]
         for raw, value in text_numbers(s):
-            if raw in ref_nums or (raw, s[:60]) in seen:
+            if raw in ref_nums or (raw, s[:60]) in seen or _citation_or_furniture(s, raw):
                 continue
             seen.add((raw, s[:60]))
             if _found(raw, value, pool):
