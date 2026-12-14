@@ -35,7 +35,8 @@ from .curves import Axis, Curve, FigureCurves, PlotBox, Tick
 from .pdf import BBox, PdfDocument
 
 MIN_PIXELS = 400_000          # smaller bitmaps are photos, logos, equations
-DARK = 90                     # luminance below this (and low saturation) is "ink"
+DARK = 215                    # luminance below this (and low saturation) is line ink; thin
+                             # anti-aliased axes come out mid-grey, grid lines ~230
 
 
 @dataclass
@@ -106,6 +107,26 @@ def _segments(mask: np.ndarray, min_len: int) -> list[tuple[int, int, int]]:
     return [((a + b) // 2, s, e) for a, b, s, e in segs]
 
 
+def _open_axes(dh: np.ndarray, dv: np.ndarray, min_frac: float,
+               closed: list[Frame]) -> list[Frame]:
+    """Plots drawn with only a left and a bottom axis (no box): a vertical and a horizontal
+    line meeting at the lower-left corner. The frame's top is the left axis' top, its right
+    end the bottom axis' end."""
+    h, w = dh.shape
+    hs = _segments(dh, int(min_frac * w))
+    vs = _segments(dv.T, int(min_frac * h))          # (col, y_start, y_end)
+    out = []
+    for x, ya, yb in vs:
+        for y, xa, xb in hs:
+            if abs(y - yb) <= 6 and abs(x - xa) <= 6 and xb - xa > 0.08 * w:
+                f = Frame(x, ya, xb, y)
+                inside = any(abs(f.x0 - g.x0) < 10 and abs(f.y1 - g.y1) < 10 for g in closed)
+                if not inside:
+                    out.append(f)
+                break
+    return out
+
+
 def find_frames(dark: np.ndarray, min_frac: float = 0.08,
                 colored: np.ndarray | None = None) -> list[Frame]:
     """Rectangles drawn in ink. Markers sitting on the frame interrupt it, so coloured pixels
@@ -114,8 +135,9 @@ def find_frames(dark: np.ndarray, min_frac: float = 0.08,
     h, w = dark.shape
     gap = 5
     m = (dark | colored if colored is not None else dark).astype(np.uint8)
-    dh = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((1, gap), np.uint8)).astype(bool)
-    dv = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((gap, 1), np.uint8)).astype(bool)
+    # a 1-px line drawn at a half-pixel offset is split over two faint rows: close across 3
+    dh = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((3, gap), np.uint8)).astype(bool)
+    dv = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((gap, 3), np.uint8)).astype(bool)
     hs = _segments(dh, int(min_frac * w))
 
     def side(x: int, a: int, b: int) -> float:
@@ -143,6 +165,7 @@ def find_frames(dark: np.ndarray, min_frac: float = 0.08,
             frames.append(Frame(best0, yt, best1, yb))
             used.add(j)
             break
+    frames += _open_axes(dh, dv, min_frac, frames)
     out: list[Frame] = []
     for f in sorted(frames, key=lambda f: -f.w * f.h):
         if not any(abs(f.x0 - g.x0) < 8 and abs(f.y0 - g.y0) < 8 and abs(f.x1 - g.x1) < 8
@@ -154,15 +177,29 @@ def find_frames(dark: np.ndarray, min_frac: float = 0.08,
 # ───────────────────────────── ticks and labels ─────────────────────────────
 
 def _tick_marks(ink: np.ndarray, f: Frame, orientation: str) -> list[int]:
-    """Centres of the major tick marks just inside the bottom / left edge: the longest marks
-    (minor ticks of a log axis are shorter)."""
+    """Centres of the major tick marks on the bottom / left edge (inward ticks first, then
+    outward ones): the longest marks (minor ticks of a log axis are shorter)."""
+    inner = _tick_side(ink, f, orientation, outward=False)
+    return inner if len(inner) >= 2 else _tick_side(ink, f, orientation, outward=True)
+
+
+def _tick_side(ink: np.ndarray, f: Frame, orientation: str, outward: bool) -> list[int]:
     depth = max(12, int(0.05 * (f.h if orientation == "x" else f.w)))
-    if orientation == "x":
+    h = ink.shape[0]
+    if orientation == "x" and not outward:
         zone = ink[f.y1 - depth:f.y1 - 3, f.x0 + 4:f.x1 - 3][::-1].T     # rows: positions
         off = f.x0 + 4
-    else:
+    elif orientation == "x":
+        zone = ink[f.y1 + 3:min(h, f.y1 + depth), f.x0 - 2:f.x1 + 3].T
+        off = f.x0 - 2
+    elif not outward:
         zone = ink[f.y0 + 3:f.y1 - 4, f.x0 + 4:f.x0 + depth]
         off = f.y0 + 3
+    else:
+        zone = ink[f.y0 - 2:f.y1 + 3, max(0, f.x0 - depth):f.x0 - 3][:, ::-1]
+        off = f.y0 - 2
+    if zone.size == 0:
+        return []
     # skip the frame line itself: measure the ink run starting after its thickness
     edge = int(np.argmax(~zone.all(axis=0))) if (~zone.all(axis=0)).any() else 0
     runs = np.zeros(zone.shape[0], int)
@@ -511,6 +548,17 @@ def _markers(mask: np.ndarray) -> list[tuple[float, float]]:
     return merged
 
 
+def _bars(mask: np.ndarray) -> list[tuple[float, float, float]]:
+    """Filled rectangles of one colour: (x centre, y top, y bottom) in pixels."""
+    n, _lab, stats, _ = _components(mask)
+    out = []
+    for i in range(1, n):
+        x, y, w, h, area = (int(v) for v in stats[i])
+        if w >= 6 and h >= 3 and area >= 0.85 * w * h and w <= 0.25 * mask.shape[1]:
+            out.append((x + w / 2, float(y), float(y + h)))
+    return out
+
+
 def _color_name(rgb: tuple[int, int, int]) -> str:
     return "#{:02x}{:02x}{:02x}".format(*rgb)
 
@@ -549,28 +597,37 @@ def digitize(rgb: np.ndarray, figure: str, page: int, to_page: Any = None
                 inner[max(0, g.y0 - 3):g.y1 + 4, max(0, g.x0 - 3):g.x1 + 4] = False
         sel = colored & inner
         for j, cm in enumerate(_hue_clusters(rgb, sel)):
+            kind = "markers"
             pts = sorted(_markers(cm))
-            if len(pts) < 3:
+            bars = _bars(cm)
+            if len(bars) >= 2 and len(bars) >= len(pts):
+                kind = "bars"
+                pts = sorted((x, top) for x, top, _ in bars)
+            if len(pts) < 2 or (kind == "markers" and len(pts) < 3):
                 continue
             ys, xs = np.nonzero(cm)
             cr, cg, cb = (int(v) for v in rgb[ys, xs].mean(axis=0))
             mean = (cr, cg, cb)
             data = None
-            if xa.scale and ya.scale:
+            x_scale = xa.scale
+            if ya.scale and (xa.scale or kind == "bars"):
                 data = []
-                for x, y in pts:
-                    vx, vy = xa.value(x), ya.value(y)
+                for k2, (x, y) in enumerate(pts, 1):
+                    vx = xa.value(x) if xa.scale else float(k2)   # category axis: position
+                    vy = ya.value(y)
                     if vx is not None and vy is not None:
                         data.append((vx, vy))
+                if not xa.scale:
+                    x_scale = "category"
             curves.append(Curve(
-                id=f"{figure}/r{k}/s{j}", figure=figure, page=page, panel=k, kind="markers",
+                id=f"{figure}/r{k}/s{j}", figure=figure, page=page, panel=k, kind=kind,
                 style={"color": _color_name(mean), "source": "raster"},
                 pts_pdf=[to_page(x, y) for x, y in pts], points=data,
-                x_scale=xa.scale, y_scale=ya.scale,
+                x_scale=x_scale, y_scale=ya.scale,
                 x_res=xa.resolution(pts[0][0]) if xa.scale else None,
                 y_res=ya.resolution(pts[0][1]) if ya.scale else None,
                 status="ok" if data else "uncalibrated",
-                notes=[f"raster: {len(pts)} markers"] + xa.notes + ya.notes,
+                notes=[f"raster: {len(pts)} {kind}"] + xa.notes + ya.notes,
             ))
         notes.extend(f"raster panel {k}: {n}" for n in xa.notes + ya.notes)
     if skipped:

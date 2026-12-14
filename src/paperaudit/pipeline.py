@@ -26,7 +26,15 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__, auditlog
-from .detectors import DetectorContext, all_detectors, execute, identity, text_refs, text_tables
+from .detectors import (
+    DetectorContext,
+    all_detectors,
+    execute,
+    fractions,
+    identity,
+    text_refs,
+    text_tables,
+)
 from .extract.captions import locate
 from .extract.curves import FigureCurves, extract_curves
 from .extract.layout import analyze_document
@@ -85,6 +93,24 @@ def _json_default(o: Any) -> Any:
     if isinstance(o, Path):
         return str(o)
     raise TypeError(type(o).__name__)
+
+
+def _place_text_anchors(findings: list[Any], layout: Any) -> None:
+    """Give text-only anchors the page their quote is on, so a reviewer can check it on the
+    render (anchors without a page are capped at info by the adjudicator)."""
+    def norm(t: str) -> str:
+        return re.sub(r"[^a-z0-9]+", "", t.lower())
+
+    pages = [norm(" ".join(ln.text for ln in p.lines)) for p in layout.pages]
+    for f in findings:
+        for a in f.anchors:
+            if a.page is None and a.verbatim:
+                key = norm(a.verbatim)[:60]
+                hit = next((i for i, t in enumerate(pages, 1) if key and key in t), None)
+                if hit is None:
+                    key = norm(a.verbatim)[:25]
+                    hit = next((i for i, t in enumerate(pages, 1) if key and key in t), None)
+                a.page = hit
 
 
 def _merge_quantities(out_dir: Path, items: list[Any]) -> None:
@@ -175,6 +201,8 @@ def run_pdf(pdf: str | Path, out_dir: str | Path, doc_id: str | None = None,
             from .synth.extras import hidden_instructions
 
             findings += hidden_instructions(doc_id, text)
+            findings += fractions.apply(doc_id, text)
+            _place_text_anchors(findings, layout)
         assign_ids(findings)
         refuter_pending = 0
         if refuter is not None:
