@@ -110,7 +110,7 @@ pytest
 pip install -e ".[pdf,ocr]" opencv-python-headless   # + tesseract binary for raster plots
 
 # 1. a case: seed paper, its SI and any cited sources
-paperaudit case init cases/c1 --seed 10.xxxx/example
+paperaudit case init c1 --seed 10.xxxx/example   # creates cases/c1
 #    put PDFs in cases/c1/sources/ (or inbox/); name SI files *SI*/*supp*/*mmc* or list them
 #    in case.yaml as si: [...]; set doi: and PAPERAUDIT_MAILTO for Crossref status/OA fetches
 paperaudit case run cases/c1                 # main + SI audit, main-vs-SI comparison,
