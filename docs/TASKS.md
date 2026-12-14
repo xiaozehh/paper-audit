@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen_tasks_md.py` 从 `docs/tasks.yaml` 生成，请勿手改。
 > 修改任务请编辑 `docs/tasks.yaml`，然后重新生成。
 
-共 103 项：✅ 已完成 21 · 🟡 部分完成 49 · ⬜ 未开始 33
+共 103 项：✅ 已完成 21 · 🟡 部分完成 53 · ⬜ 未开始 29
 
 规模：S ≤ 1 天 · M 2–4 天 · L ≥ 1 周
 
@@ -151,7 +151,7 @@ pre-commit（ruff、mypy、TASKS.md 同步检查）；CI 中运行 ruff 与 mypy
 | ⬜ | [ACQ-04](#acq-04) | PubPeer 查询（先调研接口与条款） | S | — | acquire, ethics |
 | ⬜ | [ACQ-05](#acq-05) | 版本关系与身份校验 | M | ACQ-01, EXT-01 | acquire |
 | ✅ | [ACQ-06](#acq-06) | needs.md 生成与 inbox 匹配 | S | ACQ-02, ACQ-05 | acquire, ui |
-| ⬜ | [ACQ-07](#acq-07) | DOI 校验器 | S | ACQ-01 | acquire, ethics, good-first-issue |
+| 🟡 | [ACQ-07](#acq-07) | DOI 校验器 | S | ACQ-01 | acquire, ethics, good-first-issue |
 | ✅ | [ACQ-08](#acq-08) | 网络请求的离线录制回放 | S | — | acquire, infra |
 | ✅ | [EXT-01](#ext-01) | PDF 加载与页面渲染 | S | — | extract |
 | ✅ | [EXT-02](#ext-02) | 版面分析：分栏、串行、重复文本层 | M | EXT-01 | extract |
@@ -165,7 +165,7 @@ pre-commit（ruff、mypy、TASKS.md 同步检查）；CI 中运行 ruff 与 mypy
 | 🟡 | [EXT-10](#ext-10) | 抽取金标准集与准确率报告 | M | EXT-03 | extract, eval |
 | 🟡 | [LED-01](#led-01) | 账本读写层 | M | — | ledger |
 | ⬜ | [LED-02](#led-02) | 抽取结果入账 | S | LED-01, EXT-03, EXT-07, EXT-08 | ledger, extract |
-| ⬜ | [LED-03](#led-03) | 账本导出（CSV/JSON） | S | LED-01 | ledger, good-first-issue |
+| 🟡 | [LED-03](#led-03) | 账本导出（CSV/JSON） | S | LED-01 | ledger, good-first-issue |
 
 ### ACQ-01
 
@@ -238,9 +238,9 @@ Crossref 的 update-to/updated-by 关系与 Retraction Watch 数据；输出到 
 
 ### ACQ-07
 
-**DOI 校验器** （⬜ todo · 规模 S）
+**DOI 校验器** （🟡 partial · 规模 S）
 
-报告和 finding 中出现的每个 DOI 必须存在于本地元数据缓存；否则构建报告失败。
+报告和 finding 中出现的每个 DOI 必须存在于本地元数据缓存；否则构建报告失败。 已完成 v1：报告中的 DOI 须出现在论文文本或已抓取的元数据缓存中，否则在报告末尾列为“未核实 DOI”。
 
 验收标准：
 
@@ -403,9 +403,9 @@ pdfplumber 的 curves/lines/rects 读矢量路径；坐标轴与刻度文字定�
 
 ### LED-03
 
-**账本导出（CSV/JSON）** （⬜ todo · 规模 S）
+**账本导出（CSV/JSON）** （🟡 partial · 规模 S）
 
-用于证据包与人工核对。
+用于证据包与人工核对。 已完成：paperaudit ledger-csv。
 
 验收标准：
 
@@ -449,7 +449,7 @@ pdfplumber 的 curves/lines/rects 读矢量路径；坐标轴与刻度文字定�
 | 🟡 | [SYN-02](#syn-02) | 意图维度与方向统计 | M | SYN-01 | synthesis |
 | 🟡 | [SYN-03](#syn-03) | REPORT.md 与 report.json | M | SYN-02 | synthesis, docs |
 | 🟡 | [SYN-04](#syn-04) | 证据包 | M | SYN-03, LED-03 | synthesis |
-| ⬜ | [SYN-05](#syn-05) | 索取原始数据信件草稿 | S | SYN-03 | synthesis, ethics, good-first-issue |
+| 🟡 | [SYN-05](#syn-05) | 索取原始数据信件草稿 | S | SYN-03 | synthesis, ethics, good-first-issue |
 | 🟡 | [ORC-01](#orc-01) | 编排状态机 | L | LED-02, REV-03 | orchestrator |
 | 🟡 | [ORC-02](#orc-02) | 审计日志接入 | S | ORC-01 | orchestrator |
 | 🟡 | [ORC-03](#orc-03) | paperaudit run：单篇端到端 | M | ORC-01, SYN-03 | orchestrator, ui |
@@ -502,7 +502,7 @@ Anthropic、OpenAI、OpenAI 兼容、Ollama；JSON schema 结构化输出；重�
 
 **Prompt 库与注入防护** （🟡 partial · 规模 S）
 
-prompt 版本化；论文文本放在明确标记的不可信区块；论文中针对审稿人/AI 的指令记为 finding 而非执行；禁止向模型索要文中不存在的 DOI/数字。 已完成：论文文本放在 <paper> 区块并声明为数据；禁止补充原文没有的数字/DOI/引文。待做：prompt 版本化、隐藏指令检出为 finding。
+prompt 版本化；论文文本放在明确标记的不可信区块；论文中针对审稿人/AI 的指令记为 finding 而非执行；禁止向模型索要文中不存在的 DOI/数字。 已完成：论文文本放在 <paper> 区块并声明为数据；禁止补充原文没有的数字/DOI/引文。待做：prompt 版本化、隐藏指令检出为 finding。 隐藏指令检出 v1：论文中针对审稿人/AI 的指令写成 finding。
 
 验收标准：
 
@@ -809,9 +809,9 @@ D / D- / P / G / R / E 标签；按 root cause 统计有利与不利于作者的
 
 ### SYN-05
 
-**索取原始数据信件草稿** （⬜ todo · 规模 S）
+**索取原始数据信件草稿** （🟡 partial · 规模 S）
 
-按 finding 生成礼貌、可检验的问题清单；只生成草稿，不发送。
+按 finding 生成礼貌、可检验的问题清单；只生成草稿，不发送。 已完成 v1：paperaudit letter 生成草稿（不发送），指控性词汇被替换。
 
 验收标准：
 
@@ -1068,7 +1068,7 @@ XRD/XPS/TDS 积分与单位、位错密度公式、热物性合理范围、工�
 | 🟡 | [INV-03](#inv-03) | 候选论文检索与排序 | M | INV-02, PRV-01 | investigate |
 | 🟡 | [INV-04](#inv-04) | 扩展边与人工勾选 | M | INV-03 | investigate, ui |
 | 🟡 | [INV-05](#inv-05) | 停止规则与预算 | S | INV-04 | investigate |
-| ⬜ | [INV-06](#inv-06) | PI 对照流程（X5） | M | INV-04 | investigate |
+| 🟡 | [INV-06](#inv-06) | PI 对照流程（X5） | M | INV-04 | investigate |
 | 🟡 | [UI-01](#ui-01) | 本地 Web 界面 | L | REV-04, INV-04 | ui |
 | ⬜ | [UI-02](#ui-02) | 比对视图 | M | UI-01 | ui |
 
@@ -1124,7 +1124,7 @@ OpenAlex 作者、ORCID、单位、合作者网络；分为 高置信 / 待确�
 
 **停止规则与预算** （🟡 partial · 规模 S）
 
-前作链到头、连续 N 篇干净、离开设备/方法谱系、只剩原始数据能回答；达到即停止并说明。 已完成：预算上限（默认 15，超出需显式提高）。待做：停止规则。
+前作链到头、连续 N 篇干净、离开设备/方法谱系、只剩原始数据能回答；达到即停止并说明。 已完成：预算上限（默认 15，超出需显式提高）。待做：停止规则。 stop 规则 v1：连续 5 篇干净、最近 3 篇都取不到文件时给出停止理由（fetch 返回 stop）。
 
 验收标准：
 
@@ -1134,7 +1134,7 @@ OpenAlex 作者、ORCID、单位、合作者网络；分为 高置信 / 待确�
 
 ### INV-06
 
-**PI 对照流程（X5）** （⬜ todo · 规模 M）
+**PI 对照流程（X5）** （🟡 partial · 规模 M）
 
 抽查 PI 本人且不含该学生的论文、其他学生的论文；阴性结果同样写入报告。
 

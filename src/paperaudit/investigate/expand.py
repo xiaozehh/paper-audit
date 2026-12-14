@@ -276,5 +276,7 @@ def fetch_selected(case: Path, http: HttpClient | None, email: str | None) -> di
                  "Put these PDFs in `corpus/` and run `paperaudit set run`.", ""]
         lines += [f"- {d}" for d in missing]
         (inv / "needs.md").write_text("\n".join(lines) + "\n", "utf-8")
-    return {"fetched": fetched, "missing": missing}
+    from ..synth.extras import stop_reasons
+
+    return {"fetched": fetched, "missing": missing, "stop": stop_reasons(edges)}
 
