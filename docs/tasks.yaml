@@ -517,9 +517,9 @@ tasks:
     milestone: M-b
     size: M
     labels: [detector, domain]
-    status: todo
+    status: partial
     deps: [UND-02]
-    desc: "安全的表达式求值器（不用 eval）；physics.yaml 规则；输入量带单位换算；缺输入则 not_run。"
+    desc: "安全的表达式求值器（不用 eval）；physics.yaml 规则；输入量带单位换算；缺输入则 not_run。 已完成 v1：安全表达式求值（ast 白名单）；physics.yaml + config/domains/*.yaml 规则包；物理量来自正文模式抽取或 quantities.yaml（人/agent 填写，引文须在原文中）；缺输入记 not_run 并列出缺哪些；多个取值时只有所有组合都不满足才报；unless 正则表示文中已说明的良性机制。"
     accept:
       - "physics.yaml 中每条规则有正反 fixtures"
 
@@ -1049,9 +1049,9 @@ tasks:
     milestone: M-c
     size: M
     labels: [domain]
-    status: todo
+    status: partial
     deps: [DET-02]
-    desc: "Allan 方差族、抖动与 ADEV 上限、相位折返、噪声底合理量级。"
+    desc: "Allan 方差族、抖动与 ADEV 上限、相位折返、噪声底合理量级。 已完成 v1：ADEV 与 RMS 时间抖动上界、相位折返两条规则及量的抽取模式。待做：MADEV、RMS 饱和周期/√12、噪声底量级。"
     accept:
       - "每条规则有出处说明与 fixtures"
 
@@ -1071,9 +1071,9 @@ tasks:
     milestone: M-c
     size: M
     labels: [domain]
-    status: todo
+    status: partial
     deps: [DET-01]
-    desc: "mIoU 与准确率定义、逐类平均、排名与并列、数据划分声明。"
+    desc: "mIoU 与准确率定义、逐类平均、排名与并列、数据划分声明。 已完成 v1：测试集大小 < 数据集大小。待做：mIoU/准确率定义、数据划分声明。"
     accept:
       - "每条规则有出处说明与 fixtures"
 

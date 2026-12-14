@@ -1,0 +1,12 @@
+# Machine-learning evaluation (DOM-03, v1). Rules over stated dataset sizes.
+rules:
+  test_split_size:
+    inputs: [n_test, n_total]
+    check: "n_test < n_total"
+    note: "a test set cannot be larger than the whole dataset"
+    source: "counting"
+quantities:
+  n_test:
+    patterns: ["(?P<v>\\d{2,7}) (?:images|samples|instances) (?:are |were )?(?:used )?for test"]
+  n_total:
+    patterns: ["(?:contains|consists of|total of) (?P<v>\\d{2,7}) (?:images|samples|instances)"]

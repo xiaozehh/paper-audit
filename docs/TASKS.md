@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen_tasks_md.py` 从 `docs/tasks.yaml` 生成，请勿手改。
 > 修改任务请编辑 `docs/tasks.yaml`，然后重新生成。
 
-共 103 项：✅ 已完成 21 · 🟡 部分完成 42 · ⬜ 未开始 40
+共 103 项：✅ 已完成 21 · 🟡 部分完成 45 · ⬜ 未开始 37
 
 规模：S ≤ 1 天 · M 2–4 天 · L ≥ 1 周
 
@@ -430,7 +430,7 @@ pdfplumber 的 curves/lines/rects 读矢量路径；坐标轴与刻度文字定�
 | ⬜ | [UND-04](#und-04) | 指标本体检查 | S | UND-02 | understand, domain |
 | ✅ | [DET-00](#det-00) | range.metric_domain | S | — | detector |
 | 🟡 | [DET-01](#det-01) | recompute.derived：派生量重算 | M | UND-02 | detector |
-| ⬜ | [DET-02](#det-02) | physics.bounds：物理与资源约束引擎 | M | UND-02 | detector, domain |
+| 🟡 | [DET-02](#det-02) | physics.bounds：物理与资源约束引擎 | M | UND-02 | detector, domain |
 | 🟡 | [DET-03](#det-03) | stats.constraints：统计约束 | M | UND-02 | detector |
 | 🟡 | [DET-04](#det-04) | pattern.grid：网格指纹 | M | UND-02 | detector |
 | 🟡 | [DET-05](#det-05) | pattern.sequence：序列规律性 | M | UND-02 | detector |
@@ -583,9 +583,9 @@ sample / material / instrument / distance / temperature / date / run，写入 id
 
 ### DET-02
 
-**physics.bounds：物理与资源约束引擎** （⬜ todo · 规模 M）
+**physics.bounds：物理与资源约束引擎** （🟡 partial · 规模 M）
 
-安全的表达式求值器（不用 eval）；physics.yaml 规则；输入量带单位换算；缺输入则 not_run。
+安全的表达式求值器（不用 eval）；physics.yaml 规则；输入量带单位换算；缺输入则 not_run。 已完成 v1：安全表达式求值（ast 白名单）；physics.yaml + config/domains/*.yaml 规则包；物理量来自正文模式抽取或 quantities.yaml（人/agent 填写，引文须在原文中）；缺输入记 not_run 并列出缺哪些；多个取值时只有所有组合都不满足才报；unless 正则表示文中已说明的良性机制。
 
 验收标准：
 
@@ -870,9 +870,9 @@ D / D- / P / G / R / E 标签；按 root cause 统计有利与不利于作者的
 | ⬜ | [FP-04](#fp-04) | 图片指纹索引 | M | EXT-08 | fingerprint |
 | 🟡 | [FP-05](#fp-05) | P 维度判定 | M | FP-01, FP-02, UND-03 | fingerprint, review |
 | ✅ | [FP-06](#fp-06) | 手动论文集模式 | S | FP-01 | fingerprint, ui |
-| ⬜ | [DOM-01](#dom-01) | 领域包：时频传递与精密测量 | M | DET-02 | domain |
+| 🟡 | [DOM-01](#dom-01) | 领域包：时频传递与精密测量 | M | DET-02 | domain |
 | ⬜ | [DOM-02](#dom-02) | 领域包：视频编码与显示 | S | DET-02 | domain |
-| ⬜ | [DOM-03](#dom-03) | 领域包：机器学习评测 | M | DET-01 | domain |
+| 🟡 | [DOM-03](#dom-03) | 领域包：机器学习评测 | M | DET-01 | domain |
 | ⬜ | [DOM-04](#dom-04) | 领域包：优化算法基准 | S | DET-03 | domain |
 | ⬜ | [DOM-05](#dom-05) | 领域包：材料表征 | M | DET-02 | domain |
 | ⬜ | [DOM-06](#dom-06) | 领域包：量子光学与量子信息 | M | DET-02 | domain |
@@ -987,9 +987,9 @@ paperaudit set add <folder>：把一组 PDF 加入案例并建立指纹。 已�
 
 ### DOM-01
 
-**领域包：时频传递与精密测量** （⬜ todo · 规模 M）
+**领域包：时频传递与精密测量** （🟡 partial · 规模 M）
 
-Allan 方差族、抖动与 ADEV 上限、相位折返、噪声底合理量级。
+Allan 方差族、抖动与 ADEV 上限、相位折返、噪声底合理量级。 已完成 v1：ADEV 与 RMS 时间抖动上界、相位折返两条规则及量的抽取模式。待做：MADEV、RMS 饱和周期/√12、噪声底量级。
 
 验收标准：
 
@@ -1011,9 +1011,9 @@ BD 指标、QP 点数、像素预算、帧率与延迟。
 
 ### DOM-03
 
-**领域包：机器学习评测** （⬜ todo · 规模 M）
+**领域包：机器学习评测** （🟡 partial · 规模 M）
 
-mIoU 与准确率定义、逐类平均、排名与并列、数据划分声明。
+mIoU 与准确率定义、逐类平均、排名与并列、数据划分声明。 已完成 v1：测试集大小 < 数据集大小。待做：mIoU/准确率定义、数据划分声明。
 
 验收标准：
 

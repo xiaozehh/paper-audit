@@ -1,0 +1,26 @@
+# Time and frequency transfer (DOM-01, v1).
+rules:
+  adev_vs_time_jitter:
+    inputs: [time_deviation_rms_s, tau_s, adev]
+    check: "adev <= 2*sqrt(2)*time_deviation_rms_s / tau_s"
+    note: "Allan deviation at tau is bounded by the RMS time fluctuation over tau"
+    source: "ADEV definition: sigma_y(tau)^2 = <(x(t+2tau) - 2x(t+tau) + x(t))^2> / (2 tau^2)"
+  phase_wrap:
+    inputs: [carrier_hz, time_excursion_s]
+    check: "abs(time_excursion_s) < 0.5/carrier_hz"
+    unless: "unwrap"
+    note: "time excursions near half a carrier period suggest phase wrapping"
+    source: "phase measured modulo 2 pi"
+quantities:
+  time_deviation_rms_s:
+    patterns: ["(?P<v>NUM)\\s*(?P<u>fs|ps|ns)\\s*(?:\\(?RMS\\)?|root[- ]mean[- ]square)",
+               "RMS (?:time )?(?:jitter|fluctuation|deviation)[^.]{0,40}?(?P<v>NUM)\\s*(?P<u>fs|ps|ns)"]
+    units: {fs: 1.0e-15, ps: 1.0e-12, ns: 1.0e-9}
+  tau_s:
+    patterns: ["(?:averaging time|integration time|τ)\\s*(?:of|=)?\\s*(?P<v>NUM)\\s*(?P<u>s|ms)\\b"]
+    units: {s: 1.0, ms: 1.0e-3}
+  adev:
+    patterns: ["(?:instability|Allan deviation|ADEV)[^.]{0,60}?(?P<v>NUM)"]
+  carrier_hz:
+    patterns: ["(?P<v>NUM)\\s*(?P<u>GHz|MHz|kHz)\\s*(?:carrier|signal|reference)"]
+    units: {GHz: 1.0e9, MHz: 1.0e6, kHz: 1.0e3}
