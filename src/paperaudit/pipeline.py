@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__, auditlog
-from .detectors import DetectorContext, all_detectors, execute, text_tables
+from .detectors import DetectorContext, all_detectors, execute, text_refs, text_tables
 from .extract.captions import locate
 from .extract.curves import FigureCurves, extract_curves
 from .extract.layout import analyze_document
@@ -122,6 +122,7 @@ def run_pdf(pdf: str | Path, out_dir: str | Path, doc_id: str | None = None,
         text = document_text(layout)
         if detectors:
             findings += text_tables.apply(doc_id, text, values, findings, u.claim_card)
+            findings += text_refs.apply(doc_id, text, values, curve_list, tables)
         assign_ids(findings)
         refuter_pending = 0
         if refuter is not None:
