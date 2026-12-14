@@ -982,9 +982,9 @@ tasks:
     milestone: M-e
     size: L
     labels: [detector]
-    status: todo
+    status: partial
     deps: [FP-04]
-    desc: "SIFT/ORB + RANSAC，仅在同设备/同主题小组内；子图拆分；排除文字、比例尺；输出配准图供人工判断。"
+    desc: "SIFT/ORB + RANSAC，仅在同设备/同主题小组内；子图拆分；排除文字、比例尺；输出配准图供人工判断。 已完成 v1（extract/panels）：按白色间隔切面板，跳过白底为主的图表面板；ORB 特征 + RANSAC 相似变换，对齐后像素相关 ≥0.95 且重叠 ≥25% 才报，排除共用坐标轴/文字。"
     accept:
       - "合成裁剪/旋转复用被检出；示意图不报"
 
