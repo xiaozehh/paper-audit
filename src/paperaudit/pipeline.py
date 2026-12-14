@@ -171,6 +171,9 @@ def run_pdf(pdf: str | Path, out_dir: str | Path, doc_id: str | None = None,
                     if a.split("#")[0] != b.split("#")[0]:
                         links.append((a, b))
             findings += identity.apply(doc_id, text, located, links)
+            from .synth.extras import hidden_instructions
+
+            findings += hidden_instructions(doc_id, text)
         assign_ids(findings)
         refuter_pending = 0
         if refuter is not None:
@@ -220,7 +223,17 @@ def save_findings(result: RunResult) -> None:
         json.dumps([f.model_dump(mode="json") for f in result.findings], indent=1), "utf-8")
     result.report = write_report(result, result.sha256)
     from .synth.export import report_json
+    from .synth.extras import known_dois, unknown_dois
 
+    # ACQ-07: a DOI in the report must occur in the paper or in fetched metadata
+    text = document_text(result.layout) if result.layout is not None else ""
+    known = known_dois(text, result.out_dir / "logs", result.out_dir.parent.parent / "logs")
+    bad = unknown_dois(result.report.read_text("utf-8"), known)
+    if bad:
+        with result.report.open("a", encoding="utf-8") as fh:
+            fh.write("\n## Unverified DOIs\n\nThese DOIs appear in this report but not in the "
+                     "paper or any fetched metadata; treat them as unverified:\n\n"
+                     + "".join(f"- {d}\n" for d in bad))
     report_json(result)
 
 

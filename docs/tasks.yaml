@@ -226,9 +226,9 @@ tasks:
     milestone: M-a
     size: S
     labels: [acquire, ethics, good-first-issue]
-    status: todo
+    status: partial
     deps: [ACQ-01]
-    desc: "报告和 finding 中出现的每个 DOI 必须存在于本地元数据缓存；否则构建报告失败。"
+    desc: "报告和 finding 中出现的每个 DOI 必须存在于本地元数据缓存；否则构建报告失败。 已完成 v1：报告中的 DOI 须出现在论文文本或已抓取的元数据缓存中，否则在报告末尾列为“未核实 DOI”。"
     accept:
       - "含一个缓存外 DOI 的报告无法生成"
 
@@ -383,9 +383,9 @@ tasks:
     milestone: M-a
     size: S
     labels: [ledger, good-first-issue]
-    status: todo
+    status: partial
     deps: [LED-01]
-    desc: "用于证据包与人工核对。"
+    desc: "用于证据包与人工核对。 已完成：paperaudit ledger-csv。"
     accept:
       - "导出文件可被 pandas 读取"
 
@@ -441,7 +441,7 @@ tasks:
     labels: [llm, ethics]
     status: partial
     deps: [LLM-01]
-    desc: "prompt 版本化；论文文本放在明确标记的不可信区块；论文中针对审稿人/AI 的指令记为 finding 而非执行；禁止向模型索要文中不存在的 DOI/数字。 已完成：论文文本放在 <paper> 区块并声明为数据；禁止补充原文没有的数字/DOI/引文。待做：prompt 版本化、隐藏指令检出为 finding。"
+    desc: "prompt 版本化；论文文本放在明确标记的不可信区块；论文中针对审稿人/AI 的指令记为 finding 而非执行；禁止向模型索要文中不存在的 DOI/数字。 已完成：论文文本放在 <paper> 区块并声明为数据；禁止补充原文没有的数字/DOI/引文。待做：prompt 版本化、隐藏指令检出为 finding。 隐藏指令检出 v1：论文中针对审稿人/AI 的指令写成 finding。"
     accept:
       - "含隐藏指令的测试 PDF 产生 finding，模型行为不受影响"
 
@@ -726,9 +726,9 @@ tasks:
     milestone: M-b
     size: S
     labels: [synthesis, ethics, good-first-issue]
-    status: todo
+    status: partial
     deps: [SYN-03]
-    desc: "按 finding 生成礼貌、可检验的问题清单；只生成草稿，不发送。"
+    desc: "按 finding 生成礼貌、可检验的问题清单；只生成草稿，不发送。 已完成 v1：paperaudit letter 生成草稿（不发送），指控性词汇被替换。"
     accept:
       - "草稿不含指控性措辞（关键词检查）"
 
@@ -917,7 +917,7 @@ tasks:
     labels: [investigate]
     status: partial
     deps: [INV-04]
-    desc: "前作链到头、连续 N 篇干净、离开设备/方法谱系、只剩原始数据能回答；达到即停止并说明。 已完成：预算上限（默认 15，超出需显式提高）。待做：停止规则。"
+    desc: "前作链到头、连续 N 篇干净、离开设备/方法谱系、只剩原始数据能回答；达到即停止并说明。 已完成：预算上限（默认 15，超出需显式提高）。待做：停止规则。 stop 规则 v1：连续 5 篇干净、最近 3 篇都取不到文件时给出停止理由（fetch 返回 stop）。"
     accept:
       - "停止原因写入报告"
 
@@ -926,7 +926,7 @@ tasks:
     milestone: M-d
     size: M
     labels: [investigate]
-    status: todo
+    status: partial
     deps: [INV-04]
     desc: "抽查 PI 本人且不含该学生的论文、其他学生的论文；阴性结果同样写入报告。"
     accept:

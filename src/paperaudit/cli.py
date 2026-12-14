@@ -399,6 +399,35 @@ def ui(case_dir: str, port: int) -> None:
     serve(Path(case_dir), port)
 
 
+@main.command("letter")
+@click.argument("run_dir", type=click.Path(exists=True, file_okay=False))
+@click.option("--title", default=None)
+def letter(run_dir: str, title: str | None) -> None:
+    """Draft (never sent) a polite raw-data request from the open findings of a run."""
+    import json
+    from pathlib import Path
+
+    from .synth.extras import data_request
+
+    data = json.loads((Path(run_dir) / "findings.json").read_text("utf-8"))
+    fs = data["findings"] if isinstance(data, dict) else data
+    out = Path(run_dir) / "report" / "data_request_DRAFT.txt"
+    out.write_text(data_request(fs, title), "utf-8")
+    click.echo(f"wrote {out} (draft; review before sending)")
+
+
+@main.command("ledger-csv")
+@click.argument("run_dir", type=click.Path(exists=True, file_okay=False))
+def ledger_csv(run_dir: str) -> None:
+    """Export the run's ledger tables as CSV files (ledger_csv/)."""
+    from pathlib import Path
+
+    from .synth.extras import export_ledger_csv
+
+    for p in export_ledger_csv(Path(run_dir) / "ledger.sqlite", Path(run_dir) / "ledger_csv"):
+        click.echo(p)
+
+
 @main.command("export")
 @click.argument("run_dirs", nargs=-1, required=True, type=click.Path(exists=True))
 @click.option("--out", "dest", required=True, type=click.Path(), help="zip file to write")
