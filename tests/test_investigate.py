@@ -132,3 +132,15 @@ def test_fetch_logs_edges_and_respects_budget(case):
     edge = json.loads((case / "investigate" / "expansion_edge.jsonl").read_text())
     assert edge["trigger"] == "X1" and edge["approved_by_human"] is True
     assert "10.5555/a1" in (case / "investigate" / "needs.md").read_text()
+
+
+def test_publication_status_from_crossref_updates():
+    from paperaudit.acquire.metadata import parse_crossref
+    from paperaudit.acquire.status import status_findings
+
+    w = parse_crossref({"DOI": "10.5555/x", "title": ["T"], "updated-by": [
+        {"DOI": "10.5555/x.retraction", "type": "retraction", "label": "Retraction",
+         "updated": {"date-parts": [[2025, 3, 1]]}, "source": "retraction-watch"}]})
+    assert w.is_retracted
+    f = status_findings("D", w)
+    assert f[0].severity.value == "critical" and "retraction" in f[0].observed

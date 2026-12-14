@@ -24,6 +24,7 @@ class DetectorContext:
     curves: list[Any] = field(default_factory=list)
     # the document's text in reading order (for stated n, conditions, …)
     text: str = ""
+    images: list[Any] = field(default_factory=list)
     config: dict[str, Any] = field(default_factory=dict)
     # capabilities present, e.g. {"values", "metric_labels"}
     available: set[str] = field(default_factory=set)

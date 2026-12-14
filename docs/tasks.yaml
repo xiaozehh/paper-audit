@@ -182,9 +182,9 @@ tasks:
     milestone: M-a
     size: S
     labels: [acquire]
-    status: todo
+    status: partial
     deps: [ACQ-01]
-    desc: "Crossref 的 update-to/updated-by 关系与 Retraction Watch 数据；输出到 meta.publication_status。"
+    desc: "Crossref 的 update-to/updated-by 关系与 Retraction Watch 数据；输出到 meta.publication_status。 已完成 v1：解析 Crossref updated-by（撤稿、更正、关注声明，含 Retraction Watch 导入）。"
     accept:
       - "对一篇已知撤稿的公开论文能返回撤稿状态"
 
@@ -594,9 +594,9 @@ tasks:
     milestone: M-b
     size: S
     labels: [detector]
-    status: todo
+    status: partial
     deps: [EXT-08]
-    desc: "精确哈希与 pHash（8 个方向）；只比较实验类图片。"
+    desc: "精确哈希与 pHash（8 个方向）；只比较实验类图片。 已完成 v1：整张图像精确/近似（pHash ≤6 位，8 个方向）重复，排除 logo、装饰图和图表类位图；面板级裁剪复用留给 T1-03。"
     accept:
       - "合成镜像/旋转复制被检出"
 
@@ -616,9 +616,9 @@ tasks:
     milestone: M-b
     size: S
     labels: [detector]
-    status: todo
+    status: partial
     deps: [ACQ-03]
-    desc: "撤稿、更正、关注声明、PubPeer 讨论、版本差异写成 finding。"
+    desc: "撤稿、更正、关注声明、PubPeer 讨论、版本差异写成 finding。 已完成 v1：case run 在有 DOI 且设置 PAPERAUDIT_MAILTO 时查询并写成 publication_status finding；否则在 state.json 记录未运行原因。"
     accept:
       - "撤稿论文生成 publication_status finding"
 

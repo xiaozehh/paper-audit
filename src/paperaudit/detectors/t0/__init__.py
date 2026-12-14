@@ -2,15 +2,16 @@
 
 Implemented: range.metric_domain, recompute.derived, stats.constraints, dup.table_rows,
              pattern.sequence, pattern.grid,
-             dup.curves_intra, physics.bounds
+             dup.curves_intra, physics.bounds, dup.images_intra
 Planned:     consistency.text_vs_tables,
-             dup.images_intra, provenance.baseline_tagging,
+             provenance.baseline_tagging,
              meta.publication_status
 """
 
 from . import (  # noqa: F401
     derived,
     dup_curves,
+    dup_images,
     dup_rows,
     metric_domain,
     patterns,

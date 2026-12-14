@@ -143,8 +143,20 @@ def run_pdf(pdf: str | Path, out_dir: str | Path, doc_id: str | None = None,
             available.add("text")
         if u.quantities and u.quantities.items:
             _merge_quantities(Path(out_dir), u.quantities.items)
+        images: list[Any] = []
+        image_notes: list[str] = []
+        if detectors:
+            from .extract.images import extract_images
+
+            try:
+                images = extract_images(pdf, located)
+            except Exception as exc:  # noqa: BLE001 - images are optional evidence
+                image_notes.append(f"image extraction failed: {exc!r}")
+            if images:
+                available.add("images")
         ctx = DetectorContext(doc_id=doc_id, values=values, tables=tables, curves=curve_list,
-                              available=available, text=text, config={"work_dir": str(out_dir)})
+                              available=available, text=text, config={"work_dir": str(out_dir)},
+                              images=images)
         runs = ([execute(factory(), ctx) for factory in all_detectors().values()]
                 if detectors else [])
         findings = [f for r in runs for f in r.findings]
@@ -171,6 +183,7 @@ def run_pdf(pdf: str | Path, out_dir: str | Path, doc_id: str | None = None,
                                      SEVERITY_ORDER.get(f.severity, 9)))
 
         layout_notes = [f"p.{i}: {n}" for i, p in enumerate(layout.pages, 1) for n in p.notes]
+        layout_notes += image_notes
         result = RunResult(doc_id=doc_id, pdf=pdf, out_dir=out, n_pages=len(layout.pages),
                            tables=tables, values=values, runs=runs, findings=findings,
                            layout_notes=layout_notes, figures=figures, understanding=u,
@@ -399,8 +412,8 @@ def write_report(res: RunResult, sha: str) -> Path:
     L += ["", f"- provenance (one hop): {len(prov)} cited baseline rows compared with their "
           "source" if prov else "- provenance: not run (use `paperaudit case run` with the "
           "cited papers available)", "",
-          ("Not run at all in this version: raster figures, images, metadata, "
-           "cross-document fingerprints."), ""]
+          ("Not run in a single-paper run: publication status, cross-document "
+           "fingerprints (use case run / set run), panel-level image crops."), ""]
 
     u = res.understanding
     if u.claim_card is not None or u.pending:
