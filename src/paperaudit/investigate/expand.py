@@ -60,7 +60,18 @@ def _words(title: str | None) -> set[str]:
     return {w for w in re.findall(r"[a-z]{4,}", (title or "").lower()) if w not in STOP}
 
 
-RELATION_RANK = {"cited_by_seed": 3, "cites_seed": 2, "same_lineage": 1, "other_direction": 0}
+RELATION_RANK = {"cited_by_seed": 3, "cites_seed": 2, "same_lineage": 1, "pi_control": 1,
+                 "other_direction": 0}
+
+
+def pi_control(work: Work, seed: Work) -> bool:
+    """X5 control: a paper of the seed's last (senior) author without the seed's first author —
+    used to tell an individual's problem from a group practice. Clean results are reported."""
+    if len(seed.authors) < 2 or not work.authors:
+        return False
+    first, last = _key(seed.authors[0]), _key(seed.authors[-1])
+    keys = {_key(a) for a in work.authors}
+    return last in keys and first not in keys
 
 
 def _dois(refs: Any) -> set[str]:
@@ -79,6 +90,8 @@ def relation(work: Work, seed: Work, person: dict[str, Any]) -> str:
     near = bool(work.year and seed.year and abs(work.year - seed.year) <= 3)
     if same_first and near:
         return "same_lineage"
+    if pi_control(work, seed):
+        return "pi_control"
     return "other_direction"
 
 
@@ -183,6 +196,8 @@ def assess(work: Work, person: dict[str, Any], seed: Work, found_by: str) -> Can
     reasons.insert(0, {"cited_by_seed": "cited by the seed (possible baseline / data source)",
                        "cites_seed": "cites the seed (possible reuse of its data)",
                        "same_lineage": "same first author within 3 years (same experiment?)",
+                       "pi_control": "X5 control: senior author without the seed's first "
+                                     "author (individual vs group)",
                        "other_direction": "no citation link: other direction, not "
                                           "recommended without a specific reason"}[rel])
     if overlap:
@@ -264,6 +279,8 @@ def fetch_selected(case: Path, http: HttpClient | None, email: str | None) -> di
             (fetched if f.path else missing).append(c["doi"])
             # the trigger is what the evidence showed (X1/X4/manual), not the author position
             rule = "+".join(sorted({t["rule"] for t in trig})) or "manual"
+            if c.get("relation") == "pi_control":
+                rule = f"{rule}+X5"
             why = "; ".join(t["reason"] for t in trig)[:300]
             edge = ExpansionEdge(from_doc=seed, to_doc=c["doi"], trigger=rule,
                                  reason=(f"{why} | {c['author']} [{c.get('relation')}]: "

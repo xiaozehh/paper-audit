@@ -192,6 +192,34 @@ def recurrence(papers: list[Paper]) -> tuple[dict[str, dict[str, int]], list[str
     return table, recurring
 
 
+def control_section(case: Path, papers: list[Paper], deep: list[Paper]) -> list[str]:
+    """X5: open findings in the seed author's papers vs the senior author's control papers.
+    Negative (clean) control results are reported as such."""
+    cfile = case / "investigate" / "candidates.yaml"
+    if not cfile.exists():
+        return []
+    import yaml
+
+    data = yaml.safe_load(cfile.read_text("utf-8")) or {}
+    controls = {str(c.get("doi")).lower() for c in data.get("candidates", [])
+                if c.get("relation") == "pi_control" and c.get("selected")}
+    if not controls:
+        return []
+    rows = []
+    for p in deep:
+        is_ctrl = bool(p.doi and p.doi.lower() in controls) or any(
+            d.split("/")[-1] in p.name.lower() for d in controls)
+        rows.append((p.name, "control (senior author, no seed first author)" if is_ctrl
+                     else "seed lineage", len(p.res.open_findings)))
+    L = ["", "## Individual vs group (X5)", "", "| paper | group | open findings |",
+         "|---|---|---:|"]
+    L += [f"| {n} | {g} | {k} |" for n, g, k in rows]
+    L += ["", ("Control papers with no open findings are a negative result and stay in the "
+               "report. Papers are matched to controls by their first-page DOI (or a DOI suffix "
+               "in the file name).")]
+    return L
+
+
 def run_set(pdfs: list[Path], out: Path, seed: Path | None = None,
             deep_all: bool = False) -> dict[str, Any]:
     """Compare a paper set; deep-audit only where a trigger fires.
@@ -222,6 +250,7 @@ def run_set(pdfs: list[Path], out: Path, seed: Path | None = None,
         L.append(f"- [{f.severity.value}] `{f.detector}` — {f.observed} — reuse class: "
                  f"{f.extra.get('reuse_class') or 'undetermined'}; disclosed: "
                  f"{f.p_questions.disclosed if f.p_questions else None}")
+    L += control_section(out.parent.parent, papers, [papers[i] for i in deep])
     L += ["", "## Deep audits", "",
           ("All papers (deep_all)." if deep_all else
            f"Seed and papers with a cross-paper match: {len(deep)}. Fingerprint only, no "
