@@ -387,6 +387,18 @@ def review_decide(out_dir: str, finding_id: str, decision: str, note: str) -> No
     click.echo("recorded; rerun to update the report")
 
 
+@main.command("ui")
+@click.argument("case_dir", type=click.Path(exists=True, file_okay=False))
+@click.option("--port", default=8765, show_default=True)
+def ui(case_dir: str, port: int) -> None:
+    """Local web interface (127.0.0.1 only): findings review, author confirmation, candidates."""
+    from pathlib import Path
+
+    from .ui import serve
+
+    serve(Path(case_dir), port)
+
+
 @main.command("export")
 @click.argument("run_dirs", nargs=-1, required=True, type=click.Path(exists=True))
 @click.option("--out", "dest", required=True, type=click.Path(), help="zip file to write")
