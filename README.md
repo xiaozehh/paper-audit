@@ -104,21 +104,47 @@ pip install -e ".[llm]"            # optional LLM providers
 pytest
 ```
 
-## Quick look
+## Workflow
 
 ```bash
-paperaudit parse-number "4.2817E + 03"
-paperaudit detectors list
-paperaudit case init my-case --seed 10.xxxx/example
+pip install -e ".[pdf,ocr]" opencv-python-headless   # + tesseract binary for raster plots
 
-# audit one PDF: tables, curves → ledger → T0 detectors → evidence crops → report/REPORT.md
+# 1. a case: seed paper, its SI and any cited sources
+paperaudit case init cases/c1 --seed 10.xxxx/example
+#    put PDFs in cases/c1/sources/ (or inbox/); name SI files *SI*/*supp*/*mmc* or list them
+#    in case.yaml as si: [...]; set doi: and PAPERAUDIT_MAILTO for Crossref status/OA fetches
+paperaudit case run cases/c1                 # main + SI audit, main-vs-SI comparison,
+                                             # one-hop provenance of cited baselines, needs.md
+
+# 2. LLM layer (claims, table semantics, rule inputs, refuter). Two modes:
+paperaudit case run cases/c1                 # mode in case.yaml: api | agent-hosted
+paperaudit tasks list cases/c1               # agent-hosted: tasks show / tasks submit, rerun
+
+# 3. review: browser (127.0.0.1 only) or CLI; decisions apply on the next run
+paperaudit ui cases/c1
+paperaudit review decide cases/c1/work/<run> F-xxxx confirmed --note "..."
+
+# 4. expansion, only with a trigger (X1 A-level finding / X4 cross-doc hit on a main result)
+paperaudit investigate authors cases/c1      # confirm people in the UI or authors.yaml
+paperaudit investigate candidates cases/c1   # ranked by relation to the seed; X5 controls
+paperaudit investigate fetch cases/c1        # selected works → corpus/, the rest → needs.md
+paperaudit set run cases/c1                  # fingerprint all, deep-audit only matched papers
+
+# 5. outputs
+paperaudit letter cases/c1/work/<run>        # raw-data request DRAFT (never sent)
+paperaudit ledger-csv cases/c1/work/<run>
+paperaudit export cases/c1/work/* --out c1-evidence.zip   # sha256 manifest + notice
+
+# single PDF without a case
 paperaudit run paper.pdf --out audit-paper
-# with the LLM layer (claims, table semantics); agent-hosted = Claude Code / Codex answers
-paperaudit run paper.pdf --out audit-paper --llm agent-hosted
-paperaudit tasks list audit-paper        # then: tasks show / tasks submit, and rerun
-# a case: put PDFs in cases/my-case/inbox/, then
-paperaudit case run cases/my-case
 ```
+
+What runs on each paper: table extraction with display-precision values; vector and raster
+(OCR-calibrated) curve extraction; arithmetic checks (derived rows/columns, class means,
+best/mean/SD bounds, metric domains); duplicate rows, column blocks, curves (whole and partial)
+and images (whole, rotated, cropped panels); generation signatures (saw-tooth repeats, grids);
+text numbers vs the cited table/figure; identity conflicts; physics / domain rules; hidden
+instructions. Every detector reports what it could not test (`not_run`) instead of passing.
 
 ## Roadmap
 
