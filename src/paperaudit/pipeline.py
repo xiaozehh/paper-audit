@@ -123,8 +123,11 @@ def run_pdf(pdf: str | Path, out_dir: str | Path, doc_id: str | None = None,
             available.add("metric_labels")
         if any(c.status == "ok" for c in curve_list):
             available.add("curves")
+        text = document_text(layout)
+        if text.strip():
+            available.add("text")
         ctx = DetectorContext(doc_id=doc_id, values=values, tables=tables, curves=curve_list,
-                              available=available, text=document_text(layout))
+                              available=available, text=text, config={"work_dir": str(out_dir)})
         runs = ([execute(factory(), ctx) for factory in all_detectors().values()]
                 if detectors else [])
         findings = [f for r in runs for f in r.findings]

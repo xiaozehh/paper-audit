@@ -1,19 +1,24 @@
-# Physical / resource bounds used by physics.bounds (planned T0 detector).
-# Each rule: inputs (quantities that must be extracted with units), a check, and a note.
+# Physical / resource bounds evaluated by physics.bounds (detectors/t0/physics.py).
+# Rule: inputs (quantity names), check (safe expression), optional unless (regex for a stated
+# benign mechanism in the text), severity, note, source (where the bound comes from).
+# Quantity: regex patterns over the paper text with named groups v (number, write NUM) and u
+# (unit), and unit factors to base SI units. Values may also be supplied in quantities.yaml
+# (with verbatim quotes). Domain packs in domains/*.yaml use the same format.
 rules:
-  adev_vs_time_jitter:
-    inputs: [time_deviation_rms_s, tau_s, adev]
-    check: "adev <= 2*sqrt(2)*time_deviation_rms_s / tau_s"
-    note: "model-independent upper bound relating time-domain fluctuation and Allan deviation"
   display_pixel_budget:
     inputs: [n_views, view_width_px, view_height_px, panel_width_px, panel_height_px]
     check: "n_views*view_width_px*view_height_px <= panel_width_px*panel_height_px"
-    note: "claimed per-view resolution cannot exceed the panel's total pixels when shown simultaneously"
+    note: "claimed per-view resolution cannot exceed the panel's pixels when shown together"
+    source: "counting"
   throughput_vs_latency:
-    inputs: [stage_latency_ms, claimed_fps]
-    check: "stage_latency_ms <= 1000/claimed_fps or pipelining is described"
+    inputs: [stage_latency_s, claimed_fps]
+    check: "stage_latency_s <= 1/claimed_fps"
+    unless: "pipelin|parallel stages|asynchronous"
     note: "a serial stage slower than the frame period requires pipelining"
-  phase_wrap:
-    inputs: [carrier_hz, reported_time_excursion_s]
-    check: "abs(reported_time_excursion_s) < 0.5/carrier_hz or unwrapping is described"
-    note: "values clustered at half a carrier period suggest phase wrapping"
+    source: "definition of frame rate"
+quantities:
+  claimed_fps:
+    patterns: ["(?P<v>NUM)\\s*(?P<u>fps|frames per second|Hz frame rate)"]
+  stage_latency_s:
+    patterns: ["latency of (?P<v>NUM)\\s*(?P<u>ms|s)\\b", "(?P<v>NUM)\\s*(?P<u>ms) (?:per frame|latency)"]
+    units: {ms: 1.0e-3, s: 1.0}
