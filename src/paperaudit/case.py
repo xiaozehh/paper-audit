@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -44,6 +45,10 @@ def init_case(root: str | Path, case_id: str, seed: str | None, mode: str,
     (case_dir / "needs.md").write_text(NEEDS_TEMPLATE, encoding="utf-8")
     open_ledger(case_dir / "ledger.sqlite").close()
     return case_dir
+
+
+SI_NAME = re.compile(r"(^|[^a-z])(si|esi|supp|suppl|supplement(ary)?|mmc\d*)([^a-z]|$)",
+                     re.IGNORECASE)
 
 
 def case_pdfs(case_dir: str | Path) -> list[Path]:
@@ -101,12 +106,32 @@ def run_case(case_dir: str | Path, provider: Any = None) -> dict[str, Any]:
             refuter = None
     res = run_pdf(main, d / "work" / main.stem, resolver=resolver, refuter=refuter)
 
+    # ── supplementary files: audited too, and compared with the main paper ──
+    si_names = set(meta.get("si") or [])
+    si = [p for p in pdfs if p != main and (p.name in si_names or SI_NAME.search(p.stem))]
+    si_state = []
+    if si:
+        from .fingerprint.corpus import compare, paper_from_result
+
+        main_fp = paper_from_result(main, res)
+        cross: list[Any] = []
+        for p in si:
+            r = run_pdf(p, d / "work" / p.stem, doc_id=f"{res.doc_id}-SI-{p.stem[:20]}")
+            si_state.append({"pdf": str(p), "doc_id": r.doc_id, "report": str(r.report),
+                             "open_findings": len(r.open_findings)})
+            cross += compare([main_fp, paper_from_result(p, r)])
+        if cross:
+            for f in cross:
+                f.extra["main_vs_si"] = True
+            res.findings.extend(cross)
+            save_findings(res)
+
     # ── provenance, one hop ──
     refs = parse_references(res.layout)
     cites = baseline_citations(res.tables)
     wanted_nums = sorted({n for c in cites for n in c.refs if n in refs.entries}, key=int)
     wanted = {n: refs.entries[n] for n in wanted_nums}
-    others = [p for p in pdfs if p != main]
+    others = [p for p in pdfs if p != main and p not in si]
     have = match_inbox(wanted, others)
     http = HttpClient(d / "logs" / "http") if os.environ.get("PAPERAUDIT_MAILTO") else None
     fetches: list[tuple[Any, str, Fetch]] = []
@@ -137,6 +162,7 @@ def run_case(case_dir: str | Path, provider: Any = None) -> dict[str, Any]:
         "documents": [{"pdf": str(main), "doc_id": res.doc_id, "report": str(res.report),
                        "open_findings": len(res.open_findings),
                        "pending_tasks": res.understanding.pending}],
+        "supplementary": si_state,
         "pending_tasks": [t["id"] for t in pending],
         "provenance": {"reference_style": refs.style, "cited_baselines": len(cites),
                        "references_wanted": wanted_nums,

@@ -25,9 +25,20 @@ SENT = re.compile(r"(?<=[.!?])\s+(?=[A-Z])")
 CURVE_REL_TOL = Decimal("0.03")
 
 
+CAPTION_START = re.compile(r"^\s*(Fig(?:ure)?\.?|Table)\s*S?\d+[a-z]?\s*[.:|]?\s", re.IGNORECASE)
+
+
+def _prose(s: str) -> bool:
+    """Not a caption or flattened table body: captions start with their label, table text is
+    mostly numbers."""
+    toks = s.split()
+    nums = sum(bool(re.fullmatch(r"[-+−]?[\d.,]+(E[-+]?\d+)?%?", t, re.IGNORECASE)) for t in toks)
+    return not CAPTION_START.match(s) and len(toks) >= 5 and nums <= 0.3 * len(toks)
+
+
 def _sentences(text: str) -> list[str]:
     flat = re.sub(r"-\n(?=[a-z])", "", text).replace("\n", " ")
-    return [s for s in SENT.split(flat) if REF.search(s)]
+    return [s for s in SENT.split(flat) if REF.search(s) and _prose(s)]
 
 
 def _source_key(kind: str, num: str) -> str:

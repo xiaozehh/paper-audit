@@ -79,7 +79,11 @@ class Paper:
 
 def index_pdf(pdf: Path, out: Path, deep: bool = False) -> Paper:
     """Fingerprint one paper. ``deep`` also runs the single-paper detectors."""
-    res = run_pdf(pdf, out / pdf.stem, evidence=False, detectors=deep)
+    return paper_from_result(pdf, run_pdf(pdf, out / pdf.stem, evidence=False, detectors=deep))
+
+
+def paper_from_result(pdf: Path, res: RunResult) -> Paper:
+    """Fingerprint of an already audited paper (rows, rare numbers, curves, references)."""
     with PdfDocument(pdf) as d:
         first = d.text(1)
     doi = next((m.group(0).rstrip(".,;)") for m in DOI_RE.finditer(first)), None)
