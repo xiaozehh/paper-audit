@@ -112,7 +112,8 @@ def test_llm_labels_feed_detectors(tmp_path):
     dom_off = [f for f in off.open_findings if f.detector.startswith("range.metric_domain")]
     assert dom_off and not dom_off[0].intent_tags                  # ownership unknown
 
-    fake = FakeProvider({"table_labels": TABLE_LABELS, "claim_card": CLAIMS})
+    fake = FakeProvider({"table_labels": TABLE_LABELS, "claim_card": CLAIMS,
+                         "quantities": {"items": []}})
     r = Resolver(mode="api", store=TaskStore(tmp_path / "on"), provider=fake)
     on = run_pdf(pdf, tmp_path / "on", evidence=False, resolver=r)
     dom = next(f for f in on.open_findings if f.detector.startswith("range.metric_domain"))
@@ -132,9 +133,9 @@ def test_case_run_agent_hosted(tmp_path):
     state = run_case(case)
     store = TaskStore(case)
     kinds = sorted({t["kind"] for t in store.pending()})
-    assert state["status"] == "waiting_for_agent" and kinds == ["claim_card", "refute",
-                                                                "table_labels"]
-    answers = {"claim_card": CLAIMS, "table_labels": TABLE_LABELS,
+    assert state["status"] == "waiting_for_agent" and kinds == ["claim_card", "quantities",
+                                                                "refute", "table_labels"]
+    answers = {"claim_card": CLAIMS, "table_labels": TABLE_LABELS, "quantities": {"items": []},
                "refute": {"contested": True, "reasons": [{"explanation": "maybe a typo"}]}}
     for _ in range(3):                 # new findings after labelling → new refute tasks
         for t in store.pending():
@@ -146,3 +147,15 @@ def test_case_run_agent_hosted(tmp_path):
     report = (case / "work" / "paper" / "report" / "REPORT.md").read_text("utf-8")
     assert "Refuter (agent (same family as annotator))" in report and "## Direction by root cause" in report
     assert json.loads((case / "state.json").read_text("utf-8"))["status"] == "complete"
+
+
+def test_quantities_are_proposed_and_quote_checked(tmp_path):
+    from paperaudit.pipeline import _merge_quantities
+    from paperaudit.understand.core import QuantityValue, wanted_quantities
+
+    assert "stage_latency_s" in wanted_quantities("no numbers here")
+    _merge_quantities(tmp_path, [QuantityValue(name="claimed_fps", value=60.0,
+                                               quote="runs at sixty frames a second")])
+    from paperaudit.detectors.t0.physics import supplied
+    assert supplied(tmp_path, "The system runs at sixty frames a second.")["claimed_fps"]
+    assert supplied(tmp_path, "Unrelated text.") == {}

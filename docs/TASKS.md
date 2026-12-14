@@ -585,7 +585,7 @@ sample / material / instrument / distance / temperature / date / run，写入 id
 
 **physics.bounds：物理与资源约束引擎** （🟡 partial · 规模 M）
 
-安全的表达式求值器（不用 eval）；physics.yaml 规则；输入量带单位换算；缺输入则 not_run。 已完成 v1：安全表达式求值（ast 白名单）；physics.yaml + config/domains/*.yaml 规则包；物理量来自正文模式抽取或 quantities.yaml（人/agent 填写，引文须在原文中）；缺输入记 not_run 并列出缺哪些；多个取值时只有所有组合都不满足才报；unless 正则表示文中已说明的良性机制。
+安全的表达式求值器（不用 eval）；physics.yaml 规则；输入量带单位换算；缺输入则 not_run。 已完成 v1：安全表达式求值（ast 白名单）；physics.yaml + config/domains/*.yaml 规则包；物理量来自正文模式抽取或 quantities.yaml（人/agent 填写，引文须在原文中）；缺输入记 not_run 并列出缺哪些；多个取值时只有所有组合都不满足才报；unless 正则表示文中已说明的良性机制。 理解层新增 quantities 任务：列出规则缺的物理量，LLM/agent 只给原文写明的值并附引文，写入 quantities.yaml（人填的保留），引文不在原文的被引擎拒绝。
 
 验收标准：
 
