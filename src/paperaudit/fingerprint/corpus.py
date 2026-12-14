@@ -28,7 +28,13 @@ from itertools import combinations
 from pathlib import Path
 from typing import Any
 
-from ..detectors.t0.dup_curves import MATCH_FRACTION, MIN_POINTS, match_fraction
+from ..detectors.t0.dup_curves import (
+    MATCH_FRACTION,
+    MIN_POINTS,
+    comparable,
+    match_fraction,
+    partial_match,
+)
 from ..detectors.t0.dup_rows import informative
 from ..extract.pdf import PdfDocument
 from ..models import Anchor, Category, Finding, IntentTag, PQuestions, Severity
@@ -147,11 +153,23 @@ def compare(papers: list[Paper]) -> list[Finding]:
                         and ca.kind in ("line", "markers") and cb.kind in ("line", "markers")
                         and len(ca.points) >= MIN_POINTS and len(cb.points) >= MIN_POINTS):
                     continue
+                if not comparable(ca, cb):
+                    continue
                 hit, n = match_fraction(ca, cb)
-                if hit >= MIN_POINTS and hit >= MATCH_FRACTION * n:
+                how = "coincide"
+                if not (hit >= MIN_POINTS and hit >= MATCH_FRACTION * n):
+                    # separately drawn/digitised figures: equal up to a calibration offset, or
+                    # a subset of the points taken from the other paper's curve
+                    pm = partial_match(ca, cb)
+                    if pm is None:
+                        continue
+                    hit, n = pm["matched"], pm["n"]
+                    how = (f"coincide after a common offset of {pm['offset']:.3g} "
+                           f"(at x = {', '.join(f'{x:.3g}' for x in pm['x'])})")
+                if hit >= MIN_POINTS or (how != "coincide" and hit >= 4):
                     out.append(_finding(
                         a, b, f"{a.name} {ca.id} and {b.name} {cb.id}: {hit} of {n} points "
-                        "coincide",
+                        f"{how}",
                         [Anchor(doc_id=a.doc_id, page=ca.page, locator=ca.id, verbatim=""),
                          Anchor(doc_id=b.doc_id, page=cb.page, locator=cb.id, verbatim="")],
                         None, "curves"))
