@@ -72,6 +72,15 @@ class Reference(BaseModel):
     openalex_id: str | None = None
 
 
+class Update(BaseModel):
+    """A notice attached to a work: retraction, correction, expression of concern, …"""
+    type: str
+    doi: str | None = None
+    label: str | None = None
+    date: str | None = None
+    source: str | None = None
+
+
 class Work(BaseModel):
     doi: str
     title: str | None = None
@@ -81,6 +90,7 @@ class Work(BaseModel):
     references: list[Reference] = Field(default_factory=list)
     cited_by_count: int | None = None
     is_retracted: bool | None = None
+    updates: list[Update] = Field(default_factory=list)
     openalex_id: str | None = None
     sources: list[str] = Field(default_factory=list)       # "crossref", "openalex"
     source_urls: list[str] = Field(default_factory=list)   # cache keys, without secrets
@@ -109,7 +119,15 @@ def parse_crossref(message: dict[str, Any]) -> Work:
         except ValueError:
             doi = None
         refs.append(Reference(key=r.get("key"), doi=doi, unstructured=r.get("unstructured")))
+    updates = []
+    for u in message.get("updated-by", []) or []:
+        parts = ((u.get("updated") or {}).get("date-parts") or [[None]])[0]
+        updates.append(Update(type=str(u.get("type", "unknown")).lower(), doi=u.get("DOI"),
+                              label=u.get("label"), source=u.get("source"),
+                              date="-".join(str(x) for x in parts if x) or None))
     return Work(doi=normalize_doi(message["DOI"]), title=_first(message.get("title")),
+                updates=updates,
+                is_retracted=any("retract" in x.type for x in updates) or None,
                 year=year if isinstance(year, int) else None,
                 container=_first(message.get("container-title")),
                 authors=authors, references=refs,

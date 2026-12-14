@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen_tasks_md.py` 从 `docs/tasks.yaml` 生成，请勿手改。
 > 修改任务请编辑 `docs/tasks.yaml`，然后重新生成。
 
-共 103 项：✅ 已完成 21 · 🟡 部分完成 45 · ⬜ 未开始 37
+共 103 项：✅ 已完成 21 · 🟡 部分完成 48 · ⬜ 未开始 34
 
 规模：S ≤ 1 天 · M 2–4 天 · L ≥ 1 周
 
@@ -147,7 +147,7 @@ pre-commit（ruff、mypy、TASKS.md 同步检查）；CI 中运行 ruff 与 mypy
 |---|---|---|---|---|---|
 | ✅ | [ACQ-01](#acq-01) | 元数据客户端：Crossref 与 OpenAlex | M | — | acquire |
 | 🟡 | [ACQ-02](#acq-02) | 开放获取全文解析链 | M | ACQ-01 | acquire |
-| ⬜ | [ACQ-03](#acq-03) | 出版状态：更正、撤稿、关注声明 | S | ACQ-01 | acquire |
+| 🟡 | [ACQ-03](#acq-03) | 出版状态：更正、撤稿、关注声明 | S | ACQ-01 | acquire |
 | ⬜ | [ACQ-04](#acq-04) | PubPeer 查询（先调研接口与条款） | S | — | acquire, ethics |
 | ⬜ | [ACQ-05](#acq-05) | 版本关系与身份校验 | M | ACQ-01, EXT-01 | acquire |
 | ✅ | [ACQ-06](#acq-06) | needs.md 生成与 inbox 匹配 | S | ACQ-02, ACQ-05 | acquire, ui |
@@ -192,9 +192,9 @@ Unpaywall → arXiv → Europe PMC / PMC → 出版社 OA 页面；记录每个�
 
 ### ACQ-03
 
-**出版状态：更正、撤稿、关注声明** （⬜ todo · 规模 S）
+**出版状态：更正、撤稿、关注声明** （🟡 partial · 规模 S）
 
-Crossref 的 update-to/updated-by 关系与 Retraction Watch 数据；输出到 meta.publication_status。
+Crossref 的 update-to/updated-by 关系与 Retraction Watch 数据；输出到 meta.publication_status。 已完成 v1：解析 Crossref updated-by（撤稿、更正、关注声明，含 Retraction Watch 导入）。
 
 验收标准：
 
@@ -437,9 +437,9 @@ pdfplumber 的 curves/lines/rects 读矢量路径；坐标轴与刻度文字定�
 | 🟡 | [DET-06](#det-06) | dup.table_rows：重复行与重复区块 | M | UND-02 | detector |
 | 🟡 | [DET-07](#det-07) | consistency.text_vs_tables | M | UND-01, UND-02 | detector |
 | 🟡 | [DET-08](#det-08) | dup.curves_intra：同文曲线两两比对 | M | EXT-07 | detector |
-| ⬜ | [DET-09](#det-09) | dup.images_intra：同文图片查重 | S | EXT-08 | detector |
+| 🟡 | [DET-09](#det-09) | dup.images_intra：同文图片查重 | S | EXT-08 | detector |
 | ⬜ | [DET-10](#det-10) | provenance.baseline_tagging | S | UND-02 | detector, provenance |
-| ⬜ | [DET-11](#det-11) | meta.publication_status | S | ACQ-03 | detector |
+| 🟡 | [DET-11](#det-11) | meta.publication_status | S | ACQ-03 | detector |
 | ⬜ | [DET-12](#det-12) | metric_domain 单位感知 | S | DET-00 | detector, good-first-issue |
 | ⬜ | [REV-01](#rev-01) | Proposer | M | LLM-01, LLM-03 | review, llm |
 | 🟡 | [REV-02](#rev-02) | Refuter（异族模型） | M | REV-01 | review, llm |
@@ -667,9 +667,9 @@ min ≤ mean ≤ max；标准差上界的一组不等式（样本/总体两种�
 
 ### DET-09
 
-**dup.images_intra：同文图片查重** （⬜ todo · 规模 S）
+**dup.images_intra：同文图片查重** （🟡 partial · 规模 S）
 
-精确哈希与 pHash（8 个方向）；只比较实验类图片。
+精确哈希与 pHash（8 个方向）；只比较实验类图片。 已完成 v1：整张图像精确/近似（pHash ≤6 位，8 个方向）重复，排除 logo、装饰图和图表类位图；面板级裁剪复用留给 T1-03。
 
 验收标准：
 
@@ -691,9 +691,9 @@ min ≤ mean ≤ max；标准差上界的一组不等式（样本/总体两种�
 
 ### DET-11
 
-**meta.publication_status** （⬜ todo · 规模 S）
+**meta.publication_status** （🟡 partial · 规模 S）
 
-撤稿、更正、关注声明、PubPeer 讨论、版本差异写成 finding。
+撤稿、更正、关注声明、PubPeer 讨论、版本差异写成 finding。 已完成 v1：case run 在有 DOI 且设置 PAPERAUDIT_MAILTO 时查询并写成 publication_status finding；否则在 state.json 记录未运行原因。
 
 验收标准：
 

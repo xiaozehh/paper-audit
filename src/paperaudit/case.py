@@ -135,6 +135,25 @@ def run_case(case_dir: str | Path, provider: Any = None) -> dict[str, Any]:
     have = match_inbox(wanted, others)
     http = HttpClient(d / "logs" / "http") if os.environ.get("PAPERAUDIT_MAILTO") else None
     fetches: list[tuple[Any, str, Fetch]] = []
+
+    # ── publication status of the main paper (retraction, correction, concern) ──
+    status_note = "not run: set doi: in case.yaml and PAPERAUDIT_MAILTO"
+    seed_v = str(meta.get("seed") or "")
+    doi = meta.get("doi") or (seed_v if re.match(r"^(https?://doi\.org/)?10\.\d{4,}/", seed_v)
+                              else None)
+    if doi and http is not None:
+        from .acquire.metadata import CrossrefClient
+        from .acquire.status import status_findings
+
+        w = CrossrefClient(http).work(str(doi))
+        if w is None:
+            status_note = f"Crossref has no record for {doi}"
+        else:
+            sf = status_findings(res.doc_id, w)
+            status_note = f"{len(w.updates)} notice(s) on Crossref"
+            if sf:
+                res.findings.extend(sf)
+                save_findings(res)
     for n, e in wanted.items():
         why = ", ".join(sorted({f"{c.table} row {c.row!r}" for c in cites if n in c.refs}))
         if n in have:
@@ -163,6 +182,7 @@ def run_case(case_dir: str | Path, provider: Any = None) -> dict[str, Any]:
                        "open_findings": len(res.open_findings),
                        "pending_tasks": res.understanding.pending}],
         "supplementary": si_state,
+        "publication_status": status_note,
         "pending_tasks": [t["id"] for t in pending],
         "provenance": {"reference_style": refs.style, "cited_baselines": len(cites),
                        "references_wanted": wanted_nums,
