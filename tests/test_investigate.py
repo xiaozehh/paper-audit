@@ -104,7 +104,8 @@ def test_expansion_needs_confirmation_then_ranks(case):
     cands = {c.doi: c for c in write_candidates(case, seed, http(case))}
     assert cands["10.5555/a1"].tier == "high" and cands["10.5555/a1"].found_by == "orcid"
     assert cands["10.5555/a1"].score >= cands["10.5555/a2"].score      # tie-break only
-    assert all(c.relation in ("cited_by_seed", "cites_seed", "same_lineage", "other_direction")
+    assert all(c.relation in ("cited_by_seed", "cites_seed", "same_lineage", "pi_control",
+                              "other_direction")
                for c in cands.values())
     assert cands["10.5555/c1"].tier == "high"        # shared co-author and affiliation
     assert cands["10.5555/c2"].tier == "unlikely"    # same name, nothing else in common
@@ -144,3 +145,15 @@ def test_publication_status_from_crossref_updates():
     assert w.is_retracted
     f = status_findings("D", w)
     assert f[0].severity.value == "critical" and "retraction" in f[0].observed
+
+
+def test_pi_control_relation():
+    from paperaudit.acquire.metadata import Author, Work
+    from paperaudit.investigate.expand import relation
+
+    seed = Work(doi="10.5555/s", year=2024, authors=[Author(given="A", family="Student"),
+                                                     Author(given="B", family="Mid"),
+                                                     Author(given="C", family="Senior")])
+    ctrl = Work(doi="10.5555/c", year=2015, authors=[Author(given="D", family="Other"),
+                                                     Author(given="C", family="Senior")])
+    assert relation(ctrl, seed, {}) == "pi_control"
