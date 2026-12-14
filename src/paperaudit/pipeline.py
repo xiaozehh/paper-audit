@@ -206,6 +206,9 @@ def save_findings(result: RunResult) -> None:
     (result.out_dir / "findings.json").write_text(
         json.dumps([f.model_dump(mode="json") for f in result.findings], indent=1), "utf-8")
     result.report = write_report(result, result.sha256)
+    from .synth.export import report_json
+
+    report_json(result)
 
 
 def _link_claims(findings: list[Finding], u: Understanding) -> None:

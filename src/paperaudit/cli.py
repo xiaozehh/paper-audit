@@ -387,6 +387,20 @@ def review_decide(out_dir: str, finding_id: str, decision: str, note: str) -> No
     click.echo("recorded; rerun to update the report")
 
 
+@main.command("export")
+@click.argument("run_dirs", nargs=-1, required=True, type=click.Path(exists=True))
+@click.option("--out", "dest", required=True, type=click.Path(), help="zip file to write")
+def export(run_dirs: tuple[str, ...], dest: str) -> None:
+    """Evidence package: audit outputs of one or more run directories, sha256 manifest, notice."""
+    from pathlib import Path
+
+    from .synth.export import export_package, verify_package
+
+    p = export_package([Path(d) for d in run_dirs], Path(dest))
+    bad = verify_package(p)
+    click.echo(f"wrote {p} ({'manifest verified' if not bad else f'MISMATCH: {bad}'})")
+
+
 @main.command("run")
 @click.argument("pdf", type=click.Path(exists=True, dir_okay=False))
 @click.option("--out", "out_dir", type=click.Path(file_okay=False), default=None,
