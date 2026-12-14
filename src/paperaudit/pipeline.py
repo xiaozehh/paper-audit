@@ -155,7 +155,8 @@ def run_pdf(pdf: str | Path, out_dir: str | Path, doc_id: str | None = None,
             if images:
                 available.add("images")
         ctx = DetectorContext(doc_id=doc_id, values=values, tables=tables, curves=curve_list,
-                              available=available, text=text, config={"work_dir": str(out_dir)},
+                              available=available, text=text,
+                              config={"work_dir": str(out_dir), "pdf": str(pdf)},
                               images=images)
         runs = ([execute(factory(), ctx) for factory in all_detectors().values()]
                 if detectors else [])

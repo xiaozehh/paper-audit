@@ -9,6 +9,8 @@ the finding lists that as the explanation to check. Panel-level (cropped) reuse 
 
 from __future__ import annotations
 
+from typing import Any
+
 from ...models import Anchor, Category, DetectorRun, Severity, Tier
 from ..base import DetectorContext, register
 from ..tablekit import make_run, new_finding
@@ -52,6 +54,54 @@ class DupImagesIntra:
                          "inspect both images side by side"],
                 extra={"distance": p.distance, "orientation": p.orientation, "exact": p.exact},
             ))
-        return make_run(self, ctx.doc_id, n * (n - 1) // 2, findings,
+        p_tested, p_note = self._panels(ctx, pool, findings, {(p.a, p.b) for p in pairs})
+        return make_run(self, ctx.doc_id, n * (n - 1) // 2 + p_tested, findings,
                         f"{n} experimental-looking whole images compared pairwise "
-                        "(8 orientations); panel-level crops not compared")
+                        f"(8 orientations); {p_note}")
+
+    def _panels(self, ctx: DetectorContext, pool: list[Any], findings: list[Any],
+                whole: set[tuple[str, str]]) -> tuple[int, str]:
+        pdf = ctx.config.get("pdf")
+        try:
+            import cv2  # noqa: F401
+        except ImportError:
+            return 0, "panel crops not compared (OpenCV not installed)"
+        if not pdf or not pool:
+            return 0, "panel crops not compared (no images)"
+        from ...extract.panels import panel_matches
+        from ...extract.pdf import PdfDocument
+
+        arrays = []
+        with PdfDocument(pdf) as doc:
+            for r in pool:
+                im = next((o for o in doc.image_objects(r.page)
+                           if (o.src_width, o.src_height) == (r.px_width, r.px_height)), None)
+                arr = doc.image_array(r.page, im) if im is not None else None
+                if arr is not None:
+                    arrays.append((r.id, r.figure_id, r.page, arr))
+        tested, matches = panel_matches(arrays)
+        for m in matches:
+            a, b = m["a"], m["b"]
+            if a.image_id != b.image_id and ((a.image_id, b.image_id) in whole
+                                             or (b.image_id, a.image_id) in whole):
+                continue        # already reported as a whole-image repeat
+            findings.append(new_finding(
+                ctx.doc_id, self.id, category=Category.data_reuse, severity=Severity.major,
+                anchors=[Anchor(doc_id=ctx.doc_id, page=a.page, locator=f"{a.figure or 'image'} "
+                                f"{a.id}", verbatim=""),
+                         Anchor(doc_id=ctx.doc_id, page=b.page, locator=f"{b.figure or 'image'} "
+                                f"{b.id}", verbatim="")],
+                observed=(f"panel {a.id} reappears in {b.id}: {m['inliers']} matched features "
+                          f"({m['ratio']:.0%} consistent) under one transform (scale "
+                          f"{m['scale']}, rotation {m['angle']}°); aligned pixels correlate "
+                          f"{m['ncc']} over {m['overlap']:.0%} of the smaller panel"),
+                expected="different panels show different fields of view",
+                benign_explanations_tried=[("feature matches must agree on one similarity "
+                                            "transform (RANSAC)"),
+                                           "shared axes/labels excluded by pixel correlation",
+                                           "mostly white (chart) panels skipped"],
+                missing=["overlapping fields of view stated (e.g. a zoomed inset)?",
+                         "inspect both panels side by side"],
+                extra={k: v for k, v in m.items() if k not in ("a", "b")},
+            ))
+        return tested, f"{tested} panel pairs compared (ORB + RANSAC)"
