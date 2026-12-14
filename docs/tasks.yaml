@@ -472,9 +472,9 @@ tasks:
     milestone: M-b
     size: M
     labels: [understand]
-    status: todo
+    status: partial
     deps: [UND-02]
-    desc: "sample / material / instrument / distance / temperature / date / run，写入 identities 表，并检查正文、图注、SI 之间的冲突。"
+    desc: "sample / material / instrument / distance / temperature / date / run，写入 identities 表，并检查正文、图注、SI 之间的冲突。 已完成 v1（detectors/identity，确定性）：每个图/表从图注与只引用它的句子中取距离、温度、材料牌号；图注与引用句同类取值不相交即报 identity_conflict；dup.curves 的跨图相同数据按面板字母对照图注身份，不同则 critical + P。待做：LLM 辅助抽取、正文/SI 方法段、图例文字。"
     accept:
       - "同一论文中材料或条件标签冲突被检出"
 

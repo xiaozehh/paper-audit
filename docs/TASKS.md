@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen_tasks_md.py` 从 `docs/tasks.yaml` 生成，请勿手改。
 > 修改任务请编辑 `docs/tasks.yaml`，然后重新生成。
 
-共 103 项：✅ 已完成 21 · 🟡 部分完成 41 · ⬜ 未开始 41
+共 103 项：✅ 已完成 21 · 🟡 部分完成 42 · ⬜ 未开始 40
 
 规模：S ≤ 1 天 · M 2–4 天 · L ≥ 1 周
 
@@ -426,7 +426,7 @@ pdfplumber 的 curves/lines/rects 读矢量路径；坐标轴与刻度文字定�
 | 🟡 | [LLM-05](#llm-05) | Prompt 库与注入防护 | S | LLM-01 | llm, ethics |
 | 🟡 | [UND-01](#und-01) | Claim card | M | LLM-01, LLM-03, LLM-04 | understand |
 | 🟡 | [UND-02](#und-02) | 表格与曲线语义标注 | M | UND-01, LED-02 | understand |
-| ⬜ | [UND-03](#und-03) | 实验身份抽取 | M | UND-02 | understand |
+| 🟡 | [UND-03](#und-03) | 实验身份抽取 | M | UND-02 | understand |
 | ⬜ | [UND-04](#und-04) | 指标本体检查 | S | UND-02 | understand, domain |
 | ✅ | [DET-00](#det-00) | range.metric_domain | S | — | detector |
 | 🟡 | [DET-01](#det-01) | recompute.derived：派生量重算 | M | UND-02 | detector |
@@ -536,9 +536,9 @@ method / dataset / metric / condition；本文方法还是对照方法；数据�
 
 ### UND-03
 
-**实验身份抽取** （⬜ todo · 规模 M）
+**实验身份抽取** （🟡 partial · 规模 M）
 
-sample / material / instrument / distance / temperature / date / run，写入 identities 表，并检查正文、图注、SI 之间的冲突。
+sample / material / instrument / distance / temperature / date / run，写入 identities 表，并检查正文、图注、SI 之间的冲突。 已完成 v1（detectors/identity，确定性）：每个图/表从图注与只引用它的句子中取距离、温度、材料牌号；图注与引用句同类取值不相交即报 identity_conflict；dup.curves 的跨图相同数据按面板字母对照图注身份，不同则 critical + P。待做：LLM 辅助抽取、正文/SI 方法段、图例文字。
 
 验收标准：
 

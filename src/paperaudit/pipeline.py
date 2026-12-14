@@ -16,6 +16,7 @@ No language model is involved at this stage; every finding comes from determinis
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from collections import Counter
 from dataclasses import asdict, dataclass, field
@@ -25,7 +26,7 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__, auditlog
-from .detectors import DetectorContext, all_detectors, execute, text_refs, text_tables
+from .detectors import DetectorContext, all_detectors, execute, identity, text_refs, text_tables
 from .extract.captions import locate
 from .extract.curves import FigureCurves, extract_curves
 from .extract.layout import analyze_document
@@ -86,6 +87,14 @@ def _json_default(o: Any) -> Any:
     raise TypeError(type(o).__name__)
 
 
+def _panel_ref(curve_id: str) -> str:
+    """'Fig. 3, panel 5, …' or 'Fig. 3/r5/s1' → 'Fig. 3#f' (panels in reading order)."""
+    m = re.match(r"(.+?), panel (\d+)", curve_id) or re.match(r"(.+?)/r(\d+)/", curve_id)
+    if m and int(m.group(2)) < 8:
+        return f"{m.group(1)}#{'abcdefgh'[int(m.group(2))]}"
+    return re.split(r"[/:,]", curve_id)[0]
+
+
 def run_pdf(pdf: str | Path, out_dir: str | Path, doc_id: str | None = None,
             dpi: int = 150, evidence: bool = True, curves: bool = True,
             resolver: Resolver | None = None, refuter: Resolver | None = None,
@@ -123,6 +132,13 @@ def run_pdf(pdf: str | Path, out_dir: str | Path, doc_id: str | None = None,
         if detectors:
             findings += text_tables.apply(doc_id, text, values, findings, u.claim_card)
             findings += text_refs.apply(doc_id, text, values, curve_list, tables)
+            links = []
+            for f in findings:
+                if f.detector.startswith("dup.curves") and len(f.anchors) == 2:
+                    a, b = (_panel_ref(an.locator) for an in f.anchors)
+                    if a.split("#")[0] != b.split("#")[0]:
+                        links.append((a, b))
+            findings += identity.apply(doc_id, text, located, links)
         assign_ids(findings)
         refuter_pending = 0
         if refuter is not None:
