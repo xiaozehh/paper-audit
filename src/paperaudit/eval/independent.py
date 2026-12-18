@@ -67,27 +67,27 @@ def evaluate(runs_dir: str | Path, key_path: str | Path) -> dict[str, Any]:
         findings = json.loads(fpath.read_text("utf-8"))
         severe = [f for f in findings if f.get("severity") in SEVERE]
         dec = _decisions(run)
-        reviewed = [dec[f["finding_id"]] for f in severe if f["finding_id"] in dec]
+        decided = [dec[f["finding_id"]] for f in severe if f["finding_id"] in dec]
         ms = 0
         log = run / "logs" / "audit_run.jsonl"
         if log.exists():
             ms = sum(json.loads(x).get("duration_ms", 0) for x in log.read_text("utf-8")
                      .splitlines() if x.strip())
         per.append({"id": bid, "group": info["group"], "ran": True, "severe": len(severe),
-                    "reviewed": len(reviewed),
-                    "confirmed": sum(d == "confirmed" for d in reviewed),
+                    "reviewed": len(decided),
+                    "confirmed": sum(d == "confirmed" for d in decided),
                     "detector_seconds": round(ms / 1000, 1)})
     ran = [p for p in per if p["ran"]]
     neg = [p for p in ran if p["group"] == "negative"]
-    reviewed = sum(p["reviewed"] for p in ran)
+    n_reviewed = sum(p["reviewed"] for p in ran)
     return {
         "papers": len(per), "ran": len(ran),
         "known_negative_papers": len(neg),
         "known_negative_fp_per_paper": (sum(p["severe"] for p in neg) / len(neg)) if neg else None,
         "known_negative_papers_with_any_fp": sum(p["severe"] > 0 for p in neg),
-        "candidates_reviewed": reviewed,
-        "candidate_confirm_rate": (sum(p["confirmed"] for p in ran) / reviewed)
-        if reviewed else None,
+        "candidates_reviewed": n_reviewed,
+        "candidate_confirm_rate": (sum(p["confirmed"] for p in ran) / n_reviewed)
+        if n_reviewed else None,
         "mean_detector_seconds": (sum(p["detector_seconds"] for p in ran) / len(ran))
         if ran else None,
         "per_paper": per,
