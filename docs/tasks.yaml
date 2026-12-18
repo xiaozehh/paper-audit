@@ -341,7 +341,7 @@ tasks:
     labels: [extract]
     status: partial
     deps: [EXT-04]
-    desc: "给定单元格或曲线点，用独立路径重新抽取并返回一致/不一致。 已完成 v1（extract/verify + paperaudit verify）：按锚点 bbox 以 600 dpi 渲染并 OCR，独立于文字层；只有 OCR 置信度 ≥80 时才判 disagree，其余记 unreadable。0011 上 12 格：5 agree、7 unreadable、0 误判。小字号表格 OCR 弱，视觉模型第二路径见 EXT-04。"
+    desc: "给定单元格或曲线点，用独立路径重新抽取并返回一致/不一致。 已完成 v1（extract/verify + paperaudit verify）：按锚点 bbox 以 600 dpi 渲染并 OCR，独立于文字层；只有 OCR 置信度 ≥80 时才判 disagree，其余记 unreadable。一篇私有回归论文上 12 格：5 agree、7 unreadable、0 误判。小字号表格 OCR 弱，视觉模型第二路径见 EXT-04。"
     accept:
       - "review 模块可调用"
 
@@ -383,9 +383,9 @@ tasks:
     milestone: M-a
     size: S
     labels: [ledger, good-first-issue]
-    status: partial
+    status: done
     deps: [LED-01]
-    desc: "用于证据包与人工核对。 已完成：paperaudit ledger-csv。"
+    desc: "用于证据包与人工核对。 已完成：paperaudit ledger-csv。 第 7 轮在私有回归论文上实跑验证：ledger-csv 导出 claims/curves/documents/identities/images/values 六张表，列与内容正常。"
     accept:
       - "导出文件可被 pandas 读取"
 
@@ -574,7 +574,7 @@ tasks:
     labels: [detector]
     status: partial
     deps: [UND-01, UND-02]
-    desc: "摘要、正文、结论中的数字逐个对回表格和图；比较方向性陈述（如'更低'）与表格实际。 已完成 v1：摘要/结论中的数字若等于汇总行的重算值而表格印的是另一个数，则在汇总 finding 上记良性解释（排印错误）并降为 minor；有 claim card 时，结论引文中的数字在表格值与重算值中都找不到则记为待查（insufficient_evidence）。待做：方向性陈述（更低/更高）、图中数值。 v2（text_refs）：句子引用了某个表/图时，句中数字须出现在该表（印刷值、表头、行键、图注）或该图的已标定曲线（±3%）中，否则记 insufficient_evidence；未抽取的来源跳过。待做：科学计数法（10^-13）、派生量（比值/百分比变化）识别。"
+    desc: "摘要、正文、结论中的数字逐个对回表格和图；比较方向性陈述（如'更低'）与表格实际。 已完成 v1：摘要/结论中的数字若等于汇总行的重算值而表格印的是另一个数，则在汇总 finding 上记良性解释（排印错误）并降为 minor；有 claim card 时，结论引文中的数字在表格值与重算值中都找不到则记为待查（insufficient_evidence）。待做：方向性陈述（更低/更高）、图中数值。 v2（text_refs）：句子引用了某个表/图时，句中数字须出现在该表（印刷值、表头、行键、图注）或该图的已标定曲线（±3%）中，否则记 insufficient_evidence；未抽取的来源跳过。待做：科学计数法（10^-13）、派生量（比值/百分比变化）识别。 第 7 轮：新增 consistency.text_vs_text.v1（detectors/text_text.py）：同一指标在相距较远的两段文字里给出不同的值（超出印刷精度），且两段旁边的伴随指标数值完全相同（同一实验）才配对；同一段内的对比（基线列表）和近似值不配对。私有集 40 篇 PDF 上只命中 1 处，正是回归集里预期的那一处，其余 39 篇 0 命中。附合成正负 fixture。"
     accept:
       - "正文'SD 更低'而表格更高的合成案例被检出"
 
@@ -715,9 +715,9 @@ tasks:
     milestone: M-b
     size: M
     labels: [synthesis]
-    status: partial
+    status: done
     deps: [SYN-03, LED-03]
-    desc: "页面截图并高亮锚点区域、CSV、所用脚本与配置、sha256 清单、仅供个人核查的声明。 已完成 v1：页面截图裁切并以红框标出锚点单元格。待做：CSV、脚本与配置快照、sha256 清单、声明。 paperaudit export：多个运行目录打包 zip，含 sha256 清单与声明，写出后自动校验。"
+    desc: "页面截图并高亮锚点区域、CSV、所用脚本与配置、sha256 清单、仅供个人核查的声明。 已完成 v1：页面截图裁切并以红框标出锚点单元格。待做：CSV、脚本与配置快照、sha256 清单、声明。 paperaudit export：多个运行目录打包 zip，含 sha256 清单与声明，写出后自动校验。 第 7 轮实跑验证：export 生成 zip，MANIFEST.sha256 中每项哈希逐一复核一致，含 NOTICE.txt。"
     accept:
       - "解压后清单校验通过"
 
@@ -726,9 +726,9 @@ tasks:
     milestone: M-b
     size: S
     labels: [synthesis, ethics, good-first-issue]
-    status: partial
+    status: done
     deps: [SYN-03]
-    desc: "按 finding 生成礼貌、可检验的问题清单；只生成草稿，不发送。 已完成 v1：paperaudit letter 生成草稿（不发送），指控性词汇被替换。"
+    desc: "按 finding 生成礼貌、可检验的问题清单；只生成草稿，不发送。 已完成 v1：paperaudit letter 生成草稿（不发送），指控性词汇被替换。 第 7 轮实跑发现并修复：信件曾把 insufficient_evidence 弱线索拿去问作者，并把审核人的检查项原样写进提问。现在只用人工标为 confirmed/needs_raw_data 的 finding；无人工复核时退回到 ≥minor 的 candidate，并在开头加“未复核草稿”提示；提问统一为“这个值是怎么得到的”，附页码与预期。"
     accept:
       - "草稿不含指控性措辞（关键词检查）"
 
@@ -1140,7 +1140,7 @@ tasks:
     labels: [eval, ethics]
     status: partial
     deps: [INF-07]
-    desc: "把五个手工核查案例整理为 expected.yaml（应复现的阳性、不应误报的阴性），存放在仓库外。 已完成：paperaudit bench regression 对仓库外 expected.yaml 逐条打分（阳性须由对应检测器在对应位置命中，阴性不得命中；后续里程碑的条目只列出不打分）。首个案例草稿 7/7 通过，待维护者确认；其余两个种子待补。"
+    desc: "把五个手工核查案例整理为 expected.yaml（应复现的阳性、不应误报的阴性），存放在仓库外。 已完成：paperaudit bench regression 对仓库外 expected.yaml 逐条打分（阳性须由对应检测器在对应位置命中，阴性不得命中；后续里程碑的条目只列出不打分）。首个案例草稿 7/7 通过，待维护者确认；其余两个种子待补。 第 7 轮：私有回归集 11/12 计分项通过（文本前后矛盾一项由新 text_vs_text 检出），6 项需 set run / case / LLM 不计分；剩余缺口：单点偏离趋势（pattern.sequence 不覆盖）。"
     accept:
       - "每个案例至少 3 条阳性、3 条阴性"
 

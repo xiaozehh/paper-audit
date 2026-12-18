@@ -20,10 +20,25 @@ def test_doi_validation():
 
 
 def test_letter_has_no_accusations():
-    f = [{"status": "candidate", "observed": "values look fabricated", "missing": ["raw data"],
-          "anchors": [{"locator": "Table 2"}]}]
+    f = [{"status": "candidate", "severity": "major", "observed": "values look fabricated",
+          "missing": ["raw data"], "anchors": [{"locator": "Table 2"}]}]
     text = data_request(f, "T")
     assert "Table 2" in text and not ACCUSATORY.search(text)
+    assert "unreviewed candidates" in text
+
+
+def test_letter_selection():
+    weak = {"status": "insufficient_evidence", "severity": "minor", "observed": "w",
+            "missing": ["check against the page render"], "anchors": [{"locator": "Fig. 7"}]}
+    info = {"status": "candidate", "severity": "info", "observed": "i",
+            "anchors": [{"locator": "Fig. 1"}]}
+    assert "Fig. 7" not in data_request([weak, info]) and "Fig. 1" not in data_request([weak, info])
+    ok = {"status": "candidate", "severity": "minor", "observed": "o", "expected": "x = y",
+          "anchors": [{"locator": "Table 3", "page": 4}],
+          "human_review": {"decision": "needs_raw_data"}}
+    text = data_request([weak, ok, info])
+    assert "Table 3 (p. 4)" in text and "I expected x = y." in text
+    assert "DRAFT NOTE" not in text and "page render" not in text
 
 
 def test_hidden_instruction_and_csv_and_stop(tmp_path):

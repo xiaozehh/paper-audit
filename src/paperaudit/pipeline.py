@@ -217,6 +217,10 @@ def run_pdf(pdf: str | Path, out_dir: str | Path, doc_id: str | None = None,
         if detectors:
             findings += text_tables.apply(doc_id, text, values, findings, u.claim_card)
             findings += text_refs.apply(doc_id, text, values, curve_list, tables)
+            from .detectors import text_text
+            from .detectors.t0.metric_domain import load_metrics
+
+            findings += text_text.apply(doc_id, text, load_metrics())
             links = []
             for f in findings:
                 if f.detector.startswith("dup.curves") and len(f.anchors) == 2:

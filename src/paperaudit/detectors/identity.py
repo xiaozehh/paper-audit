@@ -7,7 +7,7 @@ reviews (identity conflicts). For every figure/table, identity facts are collect
 caption and from each sentence that cites it:
 
 - lengths/distances (number + km | m | mm | μm | nm), temperatures (°C | K),
-- material / sample grades: tokens like 2195, 7075-T6, SiCp/2009Al, Ti-6Al-4V.
+- material / sample grades: tokens like 5083, 7075-T6, SiC/7075Al, Ti-6Al-4V.
 
 A conflict is reported when the caption and a citing sentence give *different* values of a
 type and *no common* value (a sentence comparing two conditions usually names both). Sentences

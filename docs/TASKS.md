@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen_tasks_md.py` 从 `docs/tasks.yaml` 生成，请勿手改。
 > 修改任务请编辑 `docs/tasks.yaml`，然后重新生成。
 
-共 103 项：✅ 已完成 25 · 🟡 部分完成 78 · ⬜ 未开始 0
+共 103 项：✅ 已完成 28 · 🟡 部分完成 75 · ⬜ 未开始 0
 
 规模：S ≤ 1 天 · M 2–4 天 · L ≥ 1 周
 
@@ -12,8 +12,8 @@
 | 里程碑 | 目标 | 任务数 | 已完成 |
 |---|---|---:|---:|
 | M0 基础设施 | 仓库、CI、协作规范、私有回归测试框架就绪 | 9 | 7 |
-| M-a 获取与抽取 | 能把一篇论文可靠地变成带锚点的账本数据；抽取准确率有基准 | 21 | 8 |
-| M-b 单篇深审 | 对一篇论文端到端跑出 findings 与报告（api 与 agent-hosted 两种模式） | 34 | 6 |
+| M-a 获取与抽取 | 能把一篇论文可靠地变成带锚点的账本数据；抽取准确率有基准 | 21 | 9 |
+| M-b 单篇深审 | 对一篇论文端到端跑出 findings 与报告（api 与 agent-hosted 两种模式） | 34 | 8 |
 | M-c 溯源与跨文档 | 单跳溯源 + 手动指定论文集的跨文档指纹比对 + P 维度判定 | 15 | 1 |
 | M-d 扩展调查与界面 | 人工把关的作者/课题组扩展；本地 Web 界面 | 8 | 1 |
 | M-e 高级检测器 | 位图数字化、时间序列叠加、局部图片匹配、代码审查、物理对照 | 8 | 1 |
@@ -165,7 +165,7 @@ pre-commit（ruff、mypy、TASKS.md 同步检查）；CI 中运行 ruff 与 mypy
 | 🟡 | [EXT-10](#ext-10) | 抽取金标准集与准确率报告 | M | EXT-03 | extract, eval |
 | 🟡 | [LED-01](#led-01) | 账本读写层 | M | — | ledger |
 | ✅ | [LED-02](#led-02) | 抽取结果入账 | S | LED-01, EXT-03, EXT-07, EXT-08 | ledger, extract |
-| 🟡 | [LED-03](#led-03) | 账本导出（CSV/JSON） | S | LED-01 | ledger, good-first-issue |
+| ✅ | [LED-03](#led-03) | 账本导出（CSV/JSON） | S | LED-01 | ledger, good-first-issue |
 
 ### ACQ-01
 
@@ -359,7 +359,7 @@ pdfplumber 的 curves/lines/rects 读矢量路径；坐标轴与刻度文字定�
 
 **按需第二路径验证 API** （🟡 partial · 规模 S）
 
-给定单元格或曲线点，用独立路径重新抽取并返回一致/不一致。 已完成 v1（extract/verify + paperaudit verify）：按锚点 bbox 以 600 dpi 渲染并 OCR，独立于文字层；只有 OCR 置信度 ≥80 时才判 disagree，其余记 unreadable。0011 上 12 格：5 agree、7 unreadable、0 误判。小字号表格 OCR 弱，视觉模型第二路径见 EXT-04。
+给定单元格或曲线点，用独立路径重新抽取并返回一致/不一致。 已完成 v1（extract/verify + paperaudit verify）：按锚点 bbox 以 600 dpi 渲染并 OCR，独立于文字层；只有 OCR 置信度 ≥80 时才判 disagree，其余记 unreadable。一篇私有回归论文上 12 格：5 agree、7 unreadable、0 误判。小字号表格 OCR 弱，视觉模型第二路径见 EXT-04。
 
 验收标准：
 
@@ -403,9 +403,9 @@ pdfplumber 的 curves/lines/rects 读矢量路径；坐标轴与刻度文字定�
 
 ### LED-03
 
-**账本导出（CSV/JSON）** （🟡 partial · 规模 S）
+**账本导出（CSV/JSON）** （✅ done · 规模 S）
 
-用于证据包与人工核对。 已完成：paperaudit ledger-csv。
+用于证据包与人工核对。 已完成：paperaudit ledger-csv。 第 7 轮在私有回归论文上实跑验证：ledger-csv 导出 claims/curves/documents/identities/images/values 六张表，列与内容正常。
 
 验收标准：
 
@@ -448,8 +448,8 @@ pdfplumber 的 curves/lines/rects 读矢量路径；坐标轴与刻度文字定�
 | 🟡 | [SYN-01](#syn-01) | Root cause 合并 | M | REV-03 | synthesis |
 | 🟡 | [SYN-02](#syn-02) | 意图维度与方向统计 | M | SYN-01 | synthesis |
 | 🟡 | [SYN-03](#syn-03) | REPORT.md 与 report.json | M | SYN-02 | synthesis, docs |
-| 🟡 | [SYN-04](#syn-04) | 证据包 | M | SYN-03, LED-03 | synthesis |
-| 🟡 | [SYN-05](#syn-05) | 索取原始数据信件草稿 | S | SYN-03 | synthesis, ethics, good-first-issue |
+| ✅ | [SYN-04](#syn-04) | 证据包 | M | SYN-03, LED-03 | synthesis |
+| ✅ | [SYN-05](#syn-05) | 索取原始数据信件草稿 | S | SYN-03 | synthesis, ethics, good-first-issue |
 | 🟡 | [ORC-01](#orc-01) | 编排状态机 | L | LED-02, REV-03 | orchestrator |
 | 🟡 | [ORC-02](#orc-02) | 审计日志接入 | S | ORC-01 | orchestrator |
 | 🟡 | [ORC-03](#orc-03) | paperaudit run：单篇端到端 | M | ORC-01, SYN-03 | orchestrator, ui |
@@ -645,7 +645,7 @@ min ≤ mean ≤ max；标准差上界的一组不等式（样本/总体两种�
 
 **consistency.text_vs_tables** （🟡 partial · 规模 M）
 
-摘要、正文、结论中的数字逐个对回表格和图；比较方向性陈述（如'更低'）与表格实际。 已完成 v1：摘要/结论中的数字若等于汇总行的重算值而表格印的是另一个数，则在汇总 finding 上记良性解释（排印错误）并降为 minor；有 claim card 时，结论引文中的数字在表格值与重算值中都找不到则记为待查（insufficient_evidence）。待做：方向性陈述（更低/更高）、图中数值。 v2（text_refs）：句子引用了某个表/图时，句中数字须出现在该表（印刷值、表头、行键、图注）或该图的已标定曲线（±3%）中，否则记 insufficient_evidence；未抽取的来源跳过。待做：科学计数法（10^-13）、派生量（比值/百分比变化）识别。
+摘要、正文、结论中的数字逐个对回表格和图；比较方向性陈述（如'更低'）与表格实际。 已完成 v1：摘要/结论中的数字若等于汇总行的重算值而表格印的是另一个数，则在汇总 finding 上记良性解释（排印错误）并降为 minor；有 claim card 时，结论引文中的数字在表格值与重算值中都找不到则记为待查（insufficient_evidence）。待做：方向性陈述（更低/更高）、图中数值。 v2（text_refs）：句子引用了某个表/图时，句中数字须出现在该表（印刷值、表头、行键、图注）或该图的已标定曲线（±3%）中，否则记 insufficient_evidence；未抽取的来源跳过。待做：科学计数法（10^-13）、派生量（比值/百分比变化）识别。 第 7 轮：新增 consistency.text_vs_text.v1（detectors/text_text.py）：同一指标在相距较远的两段文字里给出不同的值（超出印刷精度），且两段旁边的伴随指标数值完全相同（同一实验）才配对；同一段内的对比（基线列表）和近似值不配对。私有集 40 篇 PDF 上只命中 1 处，正是回归集里预期的那一处，其余 39 篇 0 命中。附合成正负 fixture。
 
 验收标准：
 
@@ -797,9 +797,9 @@ D / D- / P / G / R / E 标签；按 root cause 统计有利与不利于作者的
 
 ### SYN-04
 
-**证据包** （🟡 partial · 规模 M）
+**证据包** （✅ done · 规模 M）
 
-页面截图并高亮锚点区域、CSV、所用脚本与配置、sha256 清单、仅供个人核查的声明。 已完成 v1：页面截图裁切并以红框标出锚点单元格。待做：CSV、脚本与配置快照、sha256 清单、声明。 paperaudit export：多个运行目录打包 zip，含 sha256 清单与声明，写出后自动校验。
+页面截图并高亮锚点区域、CSV、所用脚本与配置、sha256 清单、仅供个人核查的声明。 已完成 v1：页面截图裁切并以红框标出锚点单元格。待做：CSV、脚本与配置快照、sha256 清单、声明。 paperaudit export：多个运行目录打包 zip，含 sha256 清单与声明，写出后自动校验。 第 7 轮实跑验证：export 生成 zip，MANIFEST.sha256 中每项哈希逐一复核一致，含 NOTICE.txt。
 
 验收标准：
 
@@ -809,9 +809,9 @@ D / D- / P / G / R / E 标签；按 root cause 统计有利与不利于作者的
 
 ### SYN-05
 
-**索取原始数据信件草稿** （🟡 partial · 规模 S）
+**索取原始数据信件草稿** （✅ done · 规模 S）
 
-按 finding 生成礼貌、可检验的问题清单；只生成草稿，不发送。 已完成 v1：paperaudit letter 生成草稿（不发送），指控性词汇被替换。
+按 finding 生成礼貌、可检验的问题清单；只生成草稿，不发送。 已完成 v1：paperaudit letter 生成草稿（不发送），指控性词汇被替换。 第 7 轮实跑发现并修复：信件曾把 insufficient_evidence 弱线索拿去问作者，并把审核人的检查项原样写进提问。现在只用人工标为 confirmed/needs_raw_data 的 finding；无人工复核时退回到 ≥minor 的 candidate，并在开头加“未复核草稿”提示；提问统一为“这个值是怎么得到的”，附页码与预期。
 
 验收标准：
 
@@ -1320,7 +1320,7 @@ SIFT/ORB + RANSAC，仅在同设备/同主题小组内；子图拆分；排除�
 
 **私有回归集** （🟡 partial · 规模 M）
 
-把五个手工核查案例整理为 expected.yaml（应复现的阳性、不应误报的阴性），存放在仓库外。 已完成：paperaudit bench regression 对仓库外 expected.yaml 逐条打分（阳性须由对应检测器在对应位置命中，阴性不得命中；后续里程碑的条目只列出不打分）。首个案例草稿 7/7 通过，待维护者确认；其余两个种子待补。
+把五个手工核查案例整理为 expected.yaml（应复现的阳性、不应误报的阴性），存放在仓库外。 已完成：paperaudit bench regression 对仓库外 expected.yaml 逐条打分（阳性须由对应检测器在对应位置命中，阴性不得命中；后续里程碑的条目只列出不打分）。首个案例草稿 7/7 通过，待维护者确认；其余两个种子待补。 第 7 轮：私有回归集 11/12 计分项通过（文本前后矛盾一项由新 text_vs_text 检出），6 项需 set run / case / LLM 不计分；剩余缺口：单点偏离趋势（pattern.sequence 不覆盖）。
 
 验收标准：
 
