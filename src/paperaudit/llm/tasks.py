@@ -108,9 +108,11 @@ class TaskStore:
         self.root = Path(case_dir) / "annotations"
         self.tasks = self.root / "tasks"
         self.answers = self.root / "answers"
+        self.requested: set[str] = set()
 
     def write_task(self, task: Task) -> Path:
         self.tasks.mkdir(parents=True, exist_ok=True)
+        self.requested.add(task.id)
         path = self.tasks / f"{task.id}.json"
         system, user = task.prompt()
         path.write_text(json.dumps({
@@ -139,6 +141,21 @@ class TaskStore:
         p = self.answer_path(task_id)
         p.write_text(json.dumps(data, ensure_ascii=False, indent=1), "utf-8")
         return p
+
+    def retire_unrequested(self) -> int:
+        """Move unanswered tasks that this run did not ask for (e.g. left by an earlier run on a
+        different excerpt) to ``tasks/stale/``, so an agent answers only current tasks."""
+        if not self.tasks.exists():
+            return 0
+        stale = self.tasks / "stale"
+        n = 0
+        for p in self.tasks.glob("*.json"):
+            tid = p.stem
+            if tid not in self.requested and not self.answer_path(tid).exists():
+                stale.mkdir(exist_ok=True)
+                p.replace(stale / p.name)
+                n += 1
+        return n
 
     def pending(self) -> list[dict[str, Any]]:
         out = []

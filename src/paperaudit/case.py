@@ -202,8 +202,10 @@ def run_case(case_dir: str | Path, provider: Any = None) -> dict[str, Any]:
     with (d / "needs.md").open("a", encoding="utf-8") as fh:
         fh.write(needs_section(pp_dois))
 
+    retired = store.retire_unrequested()
     pending = store.pending()
     state = {
+        "retired_tasks": retired,
         "status": "waiting_for_agent" if pending else "complete",
         "mode": mode,
         "documents": [{"pdf": str(main), "doc_id": res.doc_id, "report": str(res.report),

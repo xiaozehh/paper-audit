@@ -25,3 +25,10 @@ def test_negatives() -> None:
     assert apply("d", NEG_BASELINES) == []
     assert apply("d", NEG_DIFFERENT_EXPERIMENT) == []
     assert apply("d", NEG_ROUNDED) == []
+
+
+def test_alias_and_abbreviation_are_one_metric() -> None:
+    metrics = {"MAE": {"aliases": ["mean absolute error"]}, "SSIM": {"aliases": []}}
+    text = ("On the test set the mean absolute error (MAE) of 2.315 and an SSIM of 0.874. "
+            + "z " * 200 + "The test results show a MAE of 2.74 and a SSIM of 0.874.")
+    assert len(apply("d", text, metrics)) == 1
