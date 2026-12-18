@@ -95,7 +95,7 @@ def bench_regression(root: str | None) -> None:
     if not rows:
         raise click.ClickException("no cases found (set PAPERAUDIT_PRIVATE_FIXTURES)")
     for r in rows:
-        needs = r.get("needs") or []
+        needs = [str(n) for n in r.get("needs") or []]  # type: ignore[attr-defined]
         mark = (("needs " + "+".join(needs)) if needs else "later") if r["ok"] is None \
             else "ok" if r["ok"] else "FAIL"
         click.echo(f"{mark:<5} {r['case']:<12} {r['kind']:<8} {r['id']:<14} {r['detector']} "
