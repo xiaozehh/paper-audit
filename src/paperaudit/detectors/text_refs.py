@@ -21,11 +21,20 @@ from ..models import Anchor, Category, Finding, Severity, Status
 from .text_tables import _text_interval, text_numbers
 
 REF = re.compile(r"\b(Fig(?:ure)?s?\.?|Table)\s*(S?\d+)\s*\(?([a-h])?\)?", re.IGNORECASE)
-SENT = re.compile(r"(?<=[.!?])\s+(?=[A-Z])")
+# no split after abbreviations such as "Fig." in "Fig. S2" or "et al."
+SENT = re.compile(r"(?<!\bFig\.)(?<!\bFigs\.)(?<!\bEq\.)(?<!\bEqs\.)(?<!\bRef\.)(?<!\bRefs\.)"
+                  r"(?<!\bal\.)(?<!\bvs\.)(?<!\bNo\.)(?<!\bSec\.)(?<=[.!?])\s+(?=[A-Z])")
 CURVE_REL_TOL = Decimal("0.03")
 
 
 CAPTION_START = re.compile(r"^\s*(Fig(?:ure)?\.?|Table)\s*S?\d+[a-z]?\s*[.:|]?\s", re.IGNORECASE)
+
+
+# "Fig. 3 shows …" starts with a label too, but a reporting verb right after it makes it prose.
+CITING_START = re.compile(r"^\s*(Fig(?:ure)?s?\.?|Tables?)\s*S?\d+[a-z]?(?:\s*\([a-h]\))?\s+"
+                          r"(shows?|presents?|illustrates?|depicts?|displays?|compares?|gives?|"
+                          r"lists?|summari[sz]es?|reveals?|demonstrates?|indicates?|plots?|"
+                          r"reports?|provides?|contains?|is|are|was|were|and)\b", re.IGNORECASE)
 
 
 def _prose(s: str) -> bool:
@@ -33,7 +42,8 @@ def _prose(s: str) -> bool:
     mostly numbers."""
     toks = s.split()
     nums = sum(bool(re.fullmatch(r"[-+−]?[\d.,]+(E[-+]?\d+)?%?", t, re.IGNORECASE)) for t in toks)
-    return not CAPTION_START.match(s) and len(toks) >= 5 and nums <= 0.3 * len(toks)
+    caption_like = bool(CAPTION_START.match(s)) and not CITING_START.match(s)
+    return not caption_like and len(toks) >= 5 and nums <= 0.3 * len(toks)
 
 
 def _sentences(text: str) -> list[str]:
