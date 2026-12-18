@@ -1,0 +1,33 @@
+# Video coding and displays (DOM-02, v1).
+rules:
+  bd_needs_four_rd_points:
+    inputs: [n_rd_points]
+    check: "n_rd_points >= 4"
+    severity: minor
+    note: "Bjontegaard delta metrics fit a cubic through at least four rate-distortion points"
+    source: "Bjontegaard, VCEG-M33 (2001): cubic fit over four QPs"
+  bd_rate_saving_bound:
+    inputs: [bd_rate_percent]
+    check: "bd_rate_percent >= -100"
+    note: "a BD-rate saving beyond 100 % would mean negative bitrate"
+    source: "definition of BD-rate"
+  view_pixel_budget:
+    inputs: [n_views, view_pixels, panel_pixels]
+    check: "n_views*view_pixels <= panel_pixels"
+    severity: minor
+    note: "multi-view displays share one panel: per-view resolution × views ≤ panel pixels"
+    source: "counting"
+quantities:
+  n_rd_points:
+    describe: "number of QP / rate points used for the BD computation"
+    patterns: ["(?P<v>\\d{1,2})\\s+(?:QPs|QP values|QP points|rate points|bitrate points)"]
+  bd_rate_percent:
+    describe: "a BD-rate value in percent"
+    patterns: ["BD-?rate[^.%]{0,40}?(?P<v>[-−]\\d+(?:\\.\\d+)?)\\s*%"]
+  n_views:
+    describe: "number of views of a multi-view / light-field display"
+    patterns: ["(?P<v>\\d{1,4})\\s+(?:views|viewpoints)\\b"]
+  view_pixels:
+    describe: "pixels per view (width × height), dimensionless"
+  panel_pixels:
+    describe: "total pixels of the display panel (width × height), dimensionless"

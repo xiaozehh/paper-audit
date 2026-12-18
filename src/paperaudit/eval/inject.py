@@ -190,7 +190,8 @@ def run(out_dir: Path, n_per_type: int = 20, n_clean: int = 40, seed: int = 0,
         pdf = out_dir / f"{s.name}.pdf"
         _write_pdf(pdf, s.ops)
         r = run_pdf(pdf, out_dir / s.name, evidence=False, curves=False)
-        found = r.open_findings
+        # synthetic papers carry no citations: provenance notes are expected, not errors
+        found = [f for f in r.open_findings if f.category.value != "provenance"]
         if s.kind == "clean":
             res.clean_papers += 1
             res.clean_findings += len(found)

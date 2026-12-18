@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen_tasks_md.py` 从 `docs/tasks.yaml` 生成，请勿手改。
 > 修改任务请编辑 `docs/tasks.yaml`，然后重新生成。
 
-共 103 项：✅ 已完成 22 · 🟡 部分完成 55 · ⬜ 未开始 26
+共 103 项：✅ 已完成 23 · 🟡 部分完成 59 · ⬜ 未开始 21
 
 规模：S ≤ 1 天 · M 2–4 天 · L ≥ 1 周
 
@@ -17,7 +17,7 @@
 | M-c 溯源与跨文档 | 单跳溯源 + 手动指定论文集的跨文档指纹比对 + P 维度判定 | 15 | 1 |
 | M-d 扩展调查与界面 | 人工把关的作者/课题组扩展；本地 Web 界面 | 8 | 1 |
 | M-e 高级检测器 | 位图数字化、时间序列叠加、局部图片匹配、代码审查、物理对照 | 8 | 0 |
-| M-f 评估与发布 | 独立测试集评估，发布 v0.1.0 | 8 | 0 |
+| M-f 评估与发布 | 独立测试集评估，发布 v0.1.0 | 8 | 1 |
 
 ## 关键路径（按规模加权的最长依赖链，未完成部分）
 
@@ -427,7 +427,7 @@ pdfplumber 的 curves/lines/rects 读矢量路径；坐标轴与刻度文字定�
 | 🟡 | [UND-01](#und-01) | Claim card | M | LLM-01, LLM-03, LLM-04 | understand |
 | 🟡 | [UND-02](#und-02) | 表格与曲线语义标注 | M | UND-01, LED-02 | understand |
 | 🟡 | [UND-03](#und-03) | 实验身份抽取 | M | UND-02 | understand |
-| ⬜ | [UND-04](#und-04) | 指标本体检查 | S | UND-02 | understand, domain |
+| 🟡 | [UND-04](#und-04) | 指标本体检查 | S | UND-02 | understand, domain |
 | ✅ | [DET-00](#det-00) | range.metric_domain | S | — | detector |
 | 🟡 | [DET-01](#det-01) | recompute.derived：派生量重算 | M | UND-02 | detector |
 | 🟡 | [DET-02](#det-02) | physics.bounds：物理与资源约束引擎 | M | UND-02 | detector, domain |
@@ -438,7 +438,7 @@ pdfplumber 的 curves/lines/rects 读矢量路径；坐标轴与刻度文字定�
 | 🟡 | [DET-07](#det-07) | consistency.text_vs_tables | M | UND-01, UND-02 | detector |
 | 🟡 | [DET-08](#det-08) | dup.curves_intra：同文曲线两两比对 | M | EXT-07 | detector |
 | 🟡 | [DET-09](#det-09) | dup.images_intra：同文图片查重 | S | EXT-08 | detector |
-| ⬜ | [DET-10](#det-10) | provenance.baseline_tagging | S | UND-02 | detector, provenance |
+| 🟡 | [DET-10](#det-10) | provenance.baseline_tagging | S | UND-02 | detector, provenance |
 | 🟡 | [DET-11](#det-11) | meta.publication_status | S | ACQ-03 | detector |
 | ✅ | [DET-12](#det-12) | metric_domain 单位感知 | S | DET-00 | detector, good-first-issue |
 | ⬜ | [REV-01](#rev-01) | Proposer | M | LLM-01, LLM-03 | review, llm |
@@ -548,9 +548,9 @@ sample / material / instrument / distance / temperature / date / run，写入 id
 
 ### UND-04
 
-**指标本体检查** （⬜ todo · 规模 S）
+**指标本体检查** （🟡 partial · 规模 S）
 
-同名不同义的指标（如 mIoU 与类别平均准确率）；与 metrics.yaml 对齐。
+同名不同义的指标（如 mIoU 与类别平均准确率）；与 metrics.yaml 对齐。 已完成 v1（metric.ontology）：表头指标与图注/引用句中可混淆指标（IoU vs 准确率、PSNR 变体、ADEV vs MDEV/TDEV、mAP vs AP50）同时出现时提示。
 
 验收标准：
 
@@ -679,9 +679,9 @@ min ≤ mean ≤ max；标准差上界的一组不等式（样本/总体两种�
 
 ### DET-10
 
-**provenance.baseline_tagging** （⬜ todo · 规模 S）
+**provenance.baseline_tagging** （🟡 partial · 规模 S）
 
-基线表逐格标注：自己跑的 / 引用的 / 未说明；未说明的进入 M6 队列。
+基线表逐格标注：自己跑的 / 引用的 / 未说明；未说明的进入 M6 队列。 已完成 v1（provenance.baseline_tagging）：比较表中方法行若无引用、正文也没说重跑或照抄，记 provenance minor。
 
 验收标准：
 
@@ -705,7 +705,7 @@ min ≤ mean ≤ max；标准差上界的一组不等式（样本/总体两种�
 
 **metric_domain 单位感知** （✅ done · 规模 S）
 
-比例与百分比自动换算；单位缺失时降级为提示。
+比例与百分比自动换算；单位缺失时降级为提示。 已完成：合并外部贡献 #113（重排为 #143）：百分比/比例单位换算，无单位时两种尺度都越界才报 major，否则 minor。
 
 验收标准：
 
@@ -871,9 +871,9 @@ D / D- / P / G / R / E 标签；按 root cause 统计有利与不利于作者的
 | 🟡 | [FP-05](#fp-05) | P 维度判定 | M | FP-01, FP-02, UND-03 | fingerprint, review |
 | ✅ | [FP-06](#fp-06) | 手动论文集模式 | S | FP-01 | fingerprint, ui |
 | 🟡 | [DOM-01](#dom-01) | 领域包：时频传递与精密测量 | M | DET-02 | domain |
-| ⬜ | [DOM-02](#dom-02) | 领域包：视频编码与显示 | S | DET-02 | domain |
+| 🟡 | [DOM-02](#dom-02) | 领域包：视频编码与显示 | S | DET-02 | domain |
 | 🟡 | [DOM-03](#dom-03) | 领域包：机器学习评测 | M | DET-01 | domain |
-| ⬜ | [DOM-04](#dom-04) | 领域包：优化算法基准 | S | DET-03 | domain |
+| 🟡 | [DOM-04](#dom-04) | 领域包：优化算法基准 | S | DET-03 | domain |
 | ⬜ | [DOM-05](#dom-05) | 领域包：材料表征 | M | DET-02 | domain |
 | ⬜ | [DOM-06](#dom-06) | 领域包：量子光学与量子信息 | M | DET-02 | domain |
 
@@ -999,9 +999,9 @@ Allan 方差族、抖动与 ADEV 上限、相位折返、噪声底合理量级�
 
 ### DOM-02
 
-**领域包：视频编码与显示** （⬜ todo · 规模 S）
+**领域包：视频编码与显示** （🟡 partial · 规模 S）
 
-BD 指标、QP 点数、像素预算、帧率与延迟。
+BD 指标、QP 点数、像素预算、帧率与延迟。 已完成 v1（domains/video_display.yaml）：BD 至少 4 个率失真点、BD-rate ≥ −100%、多视点像素预算。
 
 验收标准：
 
@@ -1023,9 +1023,9 @@ mIoU 与准确率定义、逐类平均、排名与并列、数据划分声明。
 
 ### DOM-04
 
-**领域包：优化算法基准** （⬜ todo · 规模 S）
+**领域包：优化算法基准** （🟡 partial · 规模 S）
 
-基准函数理论最优值、Best/Mean/Std/Worst 约束、Friedman 排名、Wilcoxon 计数。
+基准函数理论最优值、Best/Mean/Std/Worst 约束、Friedman 排名、Wilcoxon 计数。 已完成 v1（domain.optimisation）：已知最小值为 0 的基准函数 Best/Mean 不得为负；W/T/L 计数之和等于函数数。
 
 验收标准：
 
@@ -1289,7 +1289,7 @@ SIFT/ORB + RANSAC，仅在同设备/同主题小组内；子图拆分；排除�
 | ⬜ | [EVA-04](#eva-04) | 独立测试集评估 | L | ORC-03, EVA-01, EVA-02 | eval |
 | ⬜ | [EVA-05](#eva-05) | 检测器成本与收益统计 | S | ORC-02 | eval |
 | ⬜ | [DOC-01](#doc-01) | 英文文档与用户指南 | M | ORC-03 | docs |
-| ⬜ | [DOC-02](#doc-02) | 检测器目录自动生成 | S | DET-01 | docs, good-first-issue |
+| ✅ | [DOC-02](#doc-02) | 检测器目录自动生成 | S | DET-01 | docs, good-first-issue |
 | ⬜ | [REL-01](#rel-01) | 发布 v0.1.0 | S | EVA-04, DOC-01, INF-08 | infra |
 
 ### EVA-01
@@ -1366,9 +1366,9 @@ design.md 英文版；快速上手；两种运行模式指南（含在 Claude Co
 
 ### DOC-02
 
-**检测器目录自动生成** （⬜ todo · 规模 S）
+**检测器目录自动生成** （✅ done · 规模 S）
 
-从注册表与 docstring 生成 docs/detector_catalog.md。
+从注册表与 docstring 生成 docs/detector_catalog.md。 已完成：scripts/gen_detector_catalog.py 生成 docs/detector_catalog.md；tests/test_catalog.py 检查同步。
 
 验收标准：
 

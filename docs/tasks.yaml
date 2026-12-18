@@ -483,9 +483,9 @@ tasks:
     milestone: M-b
     size: S
     labels: [understand, domain]
-    status: todo
+    status: partial
     deps: [UND-02]
-    desc: "同名不同义的指标（如 mIoU 与类别平均准确率）；与 metrics.yaml 对齐。"
+    desc: "同名不同义的指标（如 mIoU 与类别平均准确率）；与 metrics.yaml 对齐。 已完成 v1（metric.ontology）：表头指标与图注/引用句中可混淆指标（IoU vs 准确率、PSNR 变体、ADEV vs MDEV/TDEV、mAP vs AP50）同时出现时提示。"
     accept:
       - "指标混用被提示，而不是被当作数值矛盾"
 
@@ -605,9 +605,9 @@ tasks:
     milestone: M-b
     size: S
     labels: [detector, provenance]
-    status: todo
+    status: partial
     deps: [UND-02]
-    desc: "基线表逐格标注：自己跑的 / 引用的 / 未说明；未说明的进入 M6 队列。"
+    desc: "基线表逐格标注：自己跑的 / 引用的 / 未说明；未说明的进入 M6 队列。 已完成 v1（provenance.baseline_tagging）：比较表中方法行若无引用、正文也没说重跑或照抄，记 provenance minor。"
     accept:
       - "每个对照方法的数值都有来源标签"
 
@@ -629,7 +629,7 @@ tasks:
     labels: [detector, good-first-issue]
     status: done
     deps: [DET-00]
-    desc: "比例与百分比自动换算；单位缺失时降级为提示。"
+    desc: "比例与百分比自动换算；单位缺失时降级为提示。 已完成：合并外部贡献 #113（重排为 #143）：百分比/比例单位换算，无单位时两种尺度都越界才报 major，否则 minor。"
     accept:
       - "0–1 与 0–100 两种表示都能正确判定"
 
@@ -1060,9 +1060,9 @@ tasks:
     milestone: M-c
     size: S
     labels: [domain]
-    status: todo
+    status: partial
     deps: [DET-02]
-    desc: "BD 指标、QP 点数、像素预算、帧率与延迟。"
+    desc: "BD 指标、QP 点数、像素预算、帧率与延迟。 已完成 v1（domains/video_display.yaml）：BD 至少 4 个率失真点、BD-rate ≥ −100%、多视点像素预算。"
     accept:
       - "每条规则有出处说明与 fixtures"
 
@@ -1082,9 +1082,9 @@ tasks:
     milestone: M-c
     size: S
     labels: [domain]
-    status: todo
+    status: partial
     deps: [DET-03]
-    desc: "基准函数理论最优值、Best/Mean/Std/Worst 约束、Friedman 排名、Wilcoxon 计数。"
+    desc: "基准函数理论最优值、Best/Mean/Std/Worst 约束、Friedman 排名、Wilcoxon 计数。 已完成 v1（domain.optimisation）：已知最小值为 0 的基准函数 Best/Mean 不得为负；W/T/L 计数之和等于函数数。"
     accept:
       - "每条规则有出处说明与 fixtures"
 
@@ -1182,9 +1182,9 @@ tasks:
     milestone: M-f
     size: S
     labels: [docs, good-first-issue]
-    status: todo
+    status: done
     deps: [DET-01]
-    desc: "从注册表与 docstring 生成 docs/detector_catalog.md。"
+    desc: "从注册表与 docstring 生成 docs/detector_catalog.md。 已完成：scripts/gen_detector_catalog.py 生成 docs/detector_catalog.md；tests/test_catalog.py 检查同步。"
     accept:
       - "CI 检查目录与代码同步"
 
