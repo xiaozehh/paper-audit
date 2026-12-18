@@ -43,19 +43,51 @@ ACCUSATORY = re.compile(r"\b(fraud|fabricat|falsif|misconduct|manipulat|cheat|fa
                         re.IGNORECASE)
 
 
+LETTER_DECISIONS = ("confirmed", "needs_raw_data")
+SEVERE = ("minor", "major", "critical")
+
+
+def letter_items(findings: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], str]:
+    """Points worth raising with authors, and which selection was used.
+
+    Findings a person marked ``confirmed`` or ``needs_raw_data`` are used when there are any.
+    Otherwise open candidates of at least minor severity; ``insufficient_evidence`` leads are
+    never put to authors.
+    """
+    reviewed = [f for f in findings
+                if (f.get("human_review") or {}).get("decision") in LETTER_DECISIONS]
+    if reviewed:
+        return reviewed, "reviewed"
+    return [f for f in findings if f.get("status") == "candidate"
+            and f.get("severity") in SEVERE], "unreviewed"
+
+
 def data_request(findings: list[dict[str, Any]], title: str | None = None) -> str:
-    items = [f for f in findings if f.get("status") in
-             ("candidate", "confirmed_inconsistency", "insufficient_evidence")]
-    lines = [f"Subject: Question about the data in \"{title or 'your paper'}\"", "",
-             "Dear authors,", "",
-             ("While reading your paper I tried to reproduce some of the reported numbers and "
-              "could not reconcile a few of them. I may well have misread something, so I would "
-              "be grateful for your help with the points below."), ""]
+    items, basis = letter_items(findings)
+    lines = []
+    if basis == "unreviewed":
+        lines += [("[DRAFT NOTE — delete before sending: no finding has been reviewed yet; "
+                   "these are unreviewed candidates. Review them first "
+                   "(paperaudit review decide).]"), ""]
+    lines += [f"Subject: Question about the data in \"{title or '[paper title]'}\"", "",
+              "Dear authors,", "",
+              ("While reading your paper I tried to reproduce some of the reported numbers and "
+               "could not reconcile a few of them. I may well have misread something, so I "
+               "would be grateful for your help with the points below."), ""]
+    if not items:
+        lines += ["[No points selected: nothing to ask yet.]", ""]
     for i, f in enumerate(items, 1):
         where = "; ".join(a.get("locator", "") for a in f.get("anchors", []))[:200]
-        ask = "; ".join(f.get("missing", [])[:2])
+        pages = sorted({a.get("page") for a in f.get("anchors", []) if a.get("page")})
+        if pages:
+            where += f" (p. {', '.join(str(p) for p in pages)})"
         obs = ACCUSATORY.sub("[…]", str(f.get("observed", "")))
-        lines += [f"{i}. {where}: {obs}", f"   Could you share {ask or 'the underlying data'}?", ""]
+        exp = str(f.get("expected", "")).strip()
+        lines += [f"{i}. {where}: {obs}"]
+        if exp and exp != "—":
+            lines += [f"   I expected {exp}."]
+        lines += [("   Could you tell me how this value was obtained, or point me to the data "
+                   "behind it?"), ""]
     lines += [("If the raw data files (and the analysis scripts) behind these results are "
                "available, they would let me check this directly."), "", "Kind regards,", ""]
     return "\n".join(lines)
