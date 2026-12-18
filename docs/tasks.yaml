@@ -1193,8 +1193,8 @@ tasks:
     milestone: M-f
     size: S
     labels: [infra]
-    status: todo
+    status: partial
     deps: [EVA-04, DOC-01, INF-08]
-    desc: "PyPI 发布、GitHub Release、CHANGELOG。"
+    desc: "PyPI 发布、GitHub Release、CHANGELOG。 v0.1.0 已准备：版本号 0.1.0（Alpha），CHANGELOG 0.1.0 段落；CI 增加 wheel 构建并在干净 venv 中安装做冒烟测试；release.yml 改为打 tag 只构建并把发行包挂到 GitHub Release，PyPI/TestPyPI 改为手动 workflow_dispatch（需维护者先配置 trusted publisher，PyPI 上传不可撤回）。GitHub Release v0.1.0 已创建。待做：PyPI 发布（维护者）。"
     accept:
       - "pip install paper-audit 可用"

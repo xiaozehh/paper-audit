@@ -2,6 +2,34 @@
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-18
+
+First public release (alpha). Everything below "Unreleased" in earlier notes is included.
+
+### Added
+- Vision second path for tables (api: Anthropic/OpenAI images; agent-hosted: task images):
+  cells where it disagrees with the text layer become extraction-uncertain.
+- Shifted-copy detection for dense curves (detrended residual correlation on fixed windows with
+  unshifted and shuffled controls); `paperaudit refit` (with leave-one-out sensitivity) and
+  `paperaudit external` (comparison with sourced reference points).
+- `paperaudit repo`: static audit of a paper's code (test-split leakage, results typed as
+  literals in plotting code, unseeded randomness; an inaccessible repository is a finding).
+- PubPeer search links in `needs.md`, `paperaudit pubpeer` for counts recorded by hand (no
+  scraping; PubPeer's API is keyed).
+- Evaluation: `paperaudit evalset public` (openly licensed works with Crossref correction or
+  retraction notices), `evalset blind` / `evalset score` (known-negative false positives,
+  confirm rate, time; no fraud-detection rate).
+- Ledger holds images and identity facts; version relations and number diffs between versions;
+  OCR second path (`paperaudit verify`); per-detector cost/yield (`paperaudit costs`);
+  domain rules for materials, quantum optics and video/display; method-review proposals.
+- English user guide (`docs/user_guide.md`).
+
+### Changed
+- Pushing a `v*` tag builds the package and attaches it to the GitHub Release; PyPI/TestPyPI
+  publishing is a manual workflow dispatch once a trusted publisher is configured.
+
+## Earlier unreleased work
+
 ### Changed
 - PDF stack is pdfplumber / pdfminer.six (MIT) and pypdfium2 (Apache-2.0/BSD-3) instead of
   PyMuPDF, which is AGPL-licensed and would impose copyleft terms on an MIT project.
