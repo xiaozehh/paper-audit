@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen_tasks_md.py` 从 `docs/tasks.yaml` 生成，请勿手改。
 > 修改任务请编辑 `docs/tasks.yaml`，然后重新生成。
 
-共 103 项：✅ 已完成 25 · 🟡 部分完成 77 · ⬜ 未开始 1
+共 103 项：✅ 已完成 25 · 🟡 部分完成 78 · ⬜ 未开始 0
 
 规模：S ≤ 1 天 · M 2–4 天 · L ≥ 1 周
 
@@ -1290,7 +1290,7 @@ SIFT/ORB + RANSAC，仅在同设备/同主题小组内；子图拆分；排除�
 | 🟡 | [EVA-05](#eva-05) | 检测器成本与收益统计 | S | ORC-02 | eval |
 | 🟡 | [DOC-01](#doc-01) | 英文文档与用户指南 | M | ORC-03 | docs |
 | ✅ | [DOC-02](#doc-02) | 检测器目录自动生成 | S | DET-01 | docs, good-first-issue |
-| ⬜ | [REL-01](#rel-01) | 发布 v0.1.0 | S | EVA-04, DOC-01, INF-08 | infra |
+| 🟡 | [REL-01](#rel-01) | 发布 v0.1.0 | S | EVA-04, DOC-01, INF-08 | infra |
 
 ### EVA-01
 
@@ -1378,9 +1378,9 @@ design.md 英文版；快速上手；两种运行模式指南（含在 Claude Co
 
 ### REL-01
 
-**发布 v0.1.0** （⬜ todo · 规模 S）
+**发布 v0.1.0** （🟡 partial · 规模 S）
 
-PyPI 发布、GitHub Release、CHANGELOG。
+PyPI 发布、GitHub Release、CHANGELOG。 v0.1.0 已准备：版本号 0.1.0（Alpha），CHANGELOG 0.1.0 段落；CI 增加 wheel 构建并在干净 venv 中安装做冒烟测试；release.yml 改为打 tag 只构建并把发行包挂到 GitHub Release，PyPI/TestPyPI 改为手动 workflow_dispatch（需维护者先配置 trusted publisher，PyPI 上传不可撤回）。GitHub Release v0.1.0 已创建。待做：PyPI 发布（维护者）。
 
 验收标准：
 

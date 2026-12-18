@@ -15,4 +15,4 @@ See docs/design.md for the architecture. Module map:
     auditlog.py   M11 run, finding, expansion and review logs
 """
 
-__version__ = "0.0.1"
+__version__ = "0.1.0"

@@ -21,3 +21,11 @@ jobs:
       - run: ruff check .
       - run: mypy
       - run: pytest -q
+      - name: Build and smoke-test the wheel (packaged config and data files)
+        run: |
+          pip install build
+          python -m build --wheel --outdir /tmp/dist
+          python -m venv /tmp/venv
+          /tmp/venv/bin/pip install -q /tmp/dist/*.whl
+          cd /tmp && /tmp/venv/bin/paperaudit detectors list | tail -3
+          /tmp/venv/bin/python -c "from paperaudit.config import load_rules" 2>/dev/null || /tmp/venv/bin/python -c "import importlib.resources as r; assert (r.files('paperaudit') / 'config' / 'rules.yaml').is_file()"

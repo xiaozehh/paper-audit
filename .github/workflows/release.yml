@@ -1,4 +1,5 @@
-# Publish to PyPI with trusted publishing.
+# Tag push (v*): build and attach the distributions to the GitHub Release.
+# PyPI / TestPyPI: manual workflow dispatch only, with trusted publishing.
 # One-time setup on PyPI / TestPyPI: add a "trusted publisher" for this repository,
 # workflow "release.yml", environment "pypi" (or "testpypi").
 name: Release
@@ -28,10 +29,26 @@ jobs:
           name: dist
           path: dist/
 
+  github-release:
+    needs: build
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${GITHUB_REF_NAME}" dist/* --repo "${GITHUB_REPOSITORY}" --clobber
+
   publish:
     needs: build
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    environment: ${{ github.event_name == 'workflow_dispatch' && inputs.target || 'pypi' }}
+    environment: ${{ inputs.target }}
     permissions:
       id-token: write
     steps:
@@ -40,10 +57,10 @@ jobs:
           name: dist
           path: dist/
       - name: Publish to TestPyPI
-        if: github.event_name == 'workflow_dispatch' && inputs.target == 'testpypi'
+        if: inputs.target == 'testpypi'
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
           repository-url: https://test.pypi.org/legacy/
       - name: Publish to PyPI
-        if: github.event_name == 'push' || inputs.target == 'pypi'
+        if: inputs.target == 'pypi'
         uses: pypa/gh-action-pypi-publish@release/v1
