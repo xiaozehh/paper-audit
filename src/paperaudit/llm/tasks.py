@@ -52,6 +52,7 @@ class Task:
     instructions: str
     context: str
     meta: dict[str, Any] = field(default_factory=dict)
+    images: list[str] = field(default_factory=list)     # rendered crops (vision tasks)
 
     @property
     def id(self) -> str:
@@ -115,6 +116,7 @@ class TaskStore:
         path.write_text(json.dumps({
             "id": task.id, "kind": task.kind, "created_at": datetime.now(UTC).isoformat(),
             "system": system, "prompt": user, "schema": task.schema(), "meta": task.meta,
+            "images": task.images,
             "answer_to": str(self.answers / f"{task.id}.json"),
         }, ensure_ascii=False, indent=1), "utf-8")
         return path
@@ -161,7 +163,8 @@ class Resolver:
             if self.provider is None:
                 raise TaskError("api mode needs a provider")
             system, user = task.prompt()
-            data = self.provider.complete_json(system, user, task.schema())
+            data = self.provider.complete_json(system, user, task.schema(),
+                                               task.images or None)
             self.store.answers.mkdir(parents=True, exist_ok=True)
             self.store.answer_path(task.id).write_text(json.dumps(data, ensure_ascii=False),
                                                         "utf-8")

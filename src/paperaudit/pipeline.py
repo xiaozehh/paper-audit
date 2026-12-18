@@ -171,6 +171,11 @@ def run_pdf(pdf: str | Path, out_dir: str | Path, doc_id: str | None = None,
         layout = analyze_document(doc)
         located = locate(doc, layout)
         tables = extract_tables(layout, located, doc)
+        vision_notes: list[str] = []
+        if resolver is not None:
+            from .understand.vision import vision_check
+
+            vision_notes = vision_check(resolver, doc, tables, Path(out_dir) / "vision")
         values = all_table_values(doc_id, tables)
         figures = extract_curves(doc, located) if curves else []
         curve_list = [c for fc in figures for c in fc.curves]
@@ -242,7 +247,7 @@ def run_pdf(pdf: str | Path, out_dir: str | Path, doc_id: str | None = None,
                                      SEVERITY_ORDER.get(f.severity, 9)))
 
         layout_notes = [f"p.{i}: {n}" for i, p in enumerate(layout.pages, 1) for n in p.notes]
-        layout_notes += image_notes
+        layout_notes += image_notes + vision_notes
         result = RunResult(doc_id=doc_id, pdf=pdf, out_dir=out, n_pages=len(layout.pages),
                            tables=tables, values=values, runs=runs, findings=findings,
                            layout_notes=layout_notes, figures=figures, understanding=u,

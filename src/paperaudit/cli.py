@@ -478,6 +478,55 @@ def costs(run_dirs: tuple[str, ...]) -> None:
     click.echo(table(collect([Path(d) for d in run_dirs])))
 
 
+def _curve(run_dir: str, curve_id: str) -> list[tuple[float, float]]:
+    import json
+    from pathlib import Path
+
+    for fig in json.loads((Path(run_dir) / "curves.json").read_text("utf-8")):
+        for c in fig.get("curves", []):
+            if c["id"] == curve_id and c.get("points"):
+                return [(float(x), float(y)) for x, y in c["points"]]
+    raise click.ClickException(f"no calibrated curve {curve_id!r} in {run_dir}/curves.json")
+
+
+@main.command("refit")
+@click.argument("run_dir", type=click.Path(exists=True, file_okay=False))
+@click.argument("curve_id")
+@click.option("--model", type=click.Choice(["linear", "power", "exponential"]),
+              default="power", show_default=True)
+def refit_cmd(run_dir: str, curve_id: str, model: str) -> None:
+    """Refit a digitised curve and show leave-one-out sensitivity of the slope/exponent."""
+    from .analysis.series import refit, sensitivity
+
+    pts = _curve(run_dir, curve_id)
+    f = refit(pts, model)
+    click.echo(f"{model}: params {f['params']} ± {f['stderr']} (n={f['n']}, "
+               f"rms resid {f['rms_resid']:.3g})")
+    for s in sensitivity(pts, model):
+        click.echo(f"  drop x={s['dropped'][0]:.4g}: param {s['param']:.4g} "
+                   f"(change {s['change']:+.3g})")
+
+
+@main.command("external")
+@click.argument("run_dir", type=click.Path(exists=True, file_okay=False))
+@click.argument("curve_id")
+@click.argument("reference_yaml", type=click.Path(exists=True, dir_okay=False))
+@click.option("--tol", default=0.1, show_default=True, help="relative tolerance")
+def external_cmd(run_dir: str, curve_id: str, reference_yaml: str, tol: float) -> None:
+    """Compare a paper's curve with independent reference points (x, y, source, quote).
+    Consistent and inconsistent points are both listed."""
+    from pathlib import Path
+
+    import yaml
+
+    from .analysis.series import compare_external
+
+    ref = yaml.safe_load(Path(reference_yaml).read_text("utf-8"))["points"]
+    for r in compare_external(_curve(run_dir, curve_id), ref, tol):
+        click.echo(f"x={r['x']}: reference {r['y']} ({r.get('source')}), paper {r['paper']}, "
+                   f"{r['verdict']}")
+
+
 @main.command("export")
 @click.argument("run_dirs", nargs=-1, required=True, type=click.Path(exists=True))
 @click.option("--out", "dest", required=True, type=click.Path(), help="zip file to write")
