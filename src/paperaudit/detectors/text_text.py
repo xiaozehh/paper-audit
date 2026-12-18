@@ -41,16 +41,25 @@ def _pattern(names: list[str]) -> re.Pattern[str]:
                       rf"(?P<v>{NUM})(?!\d|\.\d)", re.IGNORECASE)
 
 
-def _names(metrics: dict[str, Any] | None) -> list[str]:
-    names = list(BASE)
+def _canon(metrics: dict[str, Any] | None) -> dict[str, str]:
+    """Every name or alias (lower case) → one canonical metric name."""
+    out = {n.lower().replace("²", "2"): n.lower().replace("²", "2") for n in BASE}
     for key, spec in (metrics or {}).items():
-        names.append(spec.get("name", key) if isinstance(spec, dict) else key)
-        names += list((spec or {}).get("aliases", []) if isinstance(spec, dict) else [])
-    return [n for n in names if n and len(n) >= 2]
+        name = str(spec.get("name", key) if isinstance(spec, dict) else key)
+        aliases = (spec or {}).get("aliases", []) if isinstance(spec, dict) else []
+        for n in [name, *aliases]:
+            out[str(n).lower().replace("²", "2")] = name.lower()
+    return out
 
 
-def statements(text: str, names: list[str]) -> list[dict[str, Any]]:
+def _names(metrics: dict[str, Any] | None) -> list[str]:
+    return [n for n in _canon(metrics) if len(n) >= 2]
+
+
+def statements(text: str, names: list[str],
+               canon: dict[str, str] | None = None) -> list[dict[str, Any]]:
     out = []
+    canon = canon or {}
     for m in _pattern(names).finditer(text):
         if m.group("approx"):
             continue
@@ -58,7 +67,8 @@ def statements(text: str, names: list[str]) -> list[dict[str, Any]]:
         pn = parse_number(raw)
         if pn.value is None:
             continue
-        out.append({"metric": m.group("m").lower().replace("²", "2"), "raw": raw, "pos": m.start(),
+        name = m.group("m").lower().replace("²", "2")
+        out.append({"metric": canon.get(name, name), "raw": raw, "pos": m.start(),
                     "iv": pn.interval() or (pn.value, pn.value), "verbatim": m.group(0)})
     return out
 
@@ -68,7 +78,7 @@ def _apart(a: tuple[Decimal, Decimal], b: tuple[Decimal, Decimal]) -> bool:
 
 
 def apply(doc_id: str, text: str, metrics: dict[str, Any] | None = None) -> list[Finding]:
-    st = statements(text, _names(metrics))
+    st = statements(text, _names(metrics), _canon(metrics))
     findings: list[Finding] = []
     seen: set[tuple[str, str, str]] = set()
     for i, a in enumerate(st):

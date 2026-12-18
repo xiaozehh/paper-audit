@@ -4,6 +4,41 @@
 #
 # better: lower | higher | null
 metrics:
+  MAE:
+    aliases: ["mean absolute error"]
+    unit: ""
+    min: 0
+    max: null
+    better: lower
+    note: "a mean of absolute values cannot be negative"
+  RMSE:
+    aliases: ["root mean square error", "root-mean-square error"]
+    unit: ""
+    min: 0
+    max: null
+    better: lower
+    note: "a root of a mean of squares cannot be negative"
+  MSE:
+    aliases: ["mean squared error", "mean square error"]
+    unit: ""
+    min: 0
+    max: null
+    better: lower
+    note: "a mean of squares cannot be negative"
+  MAPE:
+    aliases: ["mean absolute percentage error"]
+    unit: "%"
+    min: 0
+    max: null
+    better: lower
+    note: "a mean of absolute values cannot be negative"
+  max error:
+    aliases: ["maximum error", "Maxerror", "max. error"]
+    unit: ""
+    min: 0
+    max: null
+    better: lower
+    note: "an absolute maximum error cannot be negative"
   BD-rate:
     aliases: ["BD rate", "BDBR", "Bjontegaard delta rate"]
     unit: "%"

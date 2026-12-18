@@ -502,7 +502,7 @@ Anthropic、OpenAI、OpenAI 兼容、Ollama；JSON schema 结构化输出；重�
 
 **Prompt 库与注入防护** （🟡 partial · 规模 S）
 
-prompt 版本化；论文文本放在明确标记的不可信区块；论文中针对审稿人/AI 的指令记为 finding 而非执行；禁止向模型索要文中不存在的 DOI/数字。 已完成：论文文本放在 <paper> 区块并声明为数据；禁止补充原文没有的数字/DOI/引文。待做：prompt 版本化、隐藏指令检出为 finding。 隐藏指令检出 v1：论文中针对审稿人/AI 的指令写成 finding。
+prompt 版本化；论文文本放在明确标记的不可信区块；论文中针对审稿人/AI 的指令记为 finding 而非执行；禁止向模型索要文中不存在的 DOI/数字。 已完成：论文文本放在 <paper> 区块并声明为数据；禁止补充原文没有的数字/DOI/引文。待做：prompt 版本化、隐藏指令检出为 finding。 隐藏指令检出 v1：论文中针对审稿人/AI 的指令写成 finding。 第 9 轮：agent 答复经 schema 校验和引文校验后才生效；未引用原文的条目被丢弃并记入 llm_log。
 
 验收标准：
 
@@ -526,7 +526,7 @@ prompt 版本化；论文文本放在明确标记的不可信区块；论文中�
 
 **表格与曲线语义标注** （🟡 partial · 规模 M）
 
-method / dataset / metric / condition；本文方法还是对照方法；数据性质。 已完成 v1（表格）：LLM 标注本文方法的行/列与各列指标，只填补规则未能确定的标签（label_source=llm），不存在的行列名被拒绝；依赖 LLM 标签的 finding 需人工复核。待做：曲线语义、数据性质。
+method / dataset / metric / condition；本文方法还是对照方法；数据性质。 已完成 v1（表格）：LLM 标注本文方法的行/列与各列指标，只填补规则未能确定的标签（label_source=llm），不存在的行列名被拒绝；依赖 LLM 标签的 finding 需人工复核。待做：曲线语义、数据性质。 第 9 轮 agent-hosted 实跑：表格标注答复（本方方法行、各列指标与方向）正确写入账本；故意提交不存在的行名，被现有检查拒绝并写进报告。发现 MAE、RMSE、MSE、MAPE、max error 不在指标本体里，标注被丢弃；已加入 metrics.yaml（均 ≥0、越低越好），并让 text_vs_text 把别名和缩写归为同一指标。注入基准干净论文误报仍为 0/40。
 
 验收标准：
 
@@ -729,7 +729,7 @@ min ≤ mean ≤ max；标准差上界的一组不等式（样本/总体两种�
 
 **Refuter（异族模型）** （🟡 partial · 规模 M）
 
-寻找良性解释；只能添加 CONTESTED 与理由；单家族时降级并在报告注明。 已完成 v1：refuter 角色（api 模式用 PAPERAUDIT_REFUTER_PROVIDER 指定另一家模型；agent-hosted 由 agent 回答）为每个 open finding 找良性解释，只能标 CONTESTED 并给理由（触发 require_human），不能删除或降级；同族模型在报告中注明。
+寻找良性解释；只能添加 CONTESTED 与理由；单家族时降级并在报告注明。 已完成 v1：refuter 角色（api 模式用 PAPERAUDIT_REFUTER_PROVIDER 指定另一家模型；agent-hosted 由 agent 回答）为每个 open finding 找良性解释，只能标 CONTESTED 并给理由（触发 require_human），不能删除或降级；同族模型在报告中注明。 第 9 轮 agent-hosted 实跑发现并修复：refuter 的论文摘录只认锚点 locator 以 Table/Fig 开头，文本类 finding（text citing Fig. N、text_vs_text）全部退回论文开头 2500 字，refuter 看不到被质疑的句子（10 个中 4 个摘录里根本没有那个数）。现按每个锚点的原文引文定位（容忍换行），多锚点各取一窗；修复后全部摘录含被质疑的数。实测 agent 提交的 contested 答复写回 finding 的 refuter 字段，并如实标注'与注释者同族'。
 
 验收标准：
 
@@ -823,7 +823,7 @@ D / D- / P / G / R / E 标签；按 root cause 统计有利与不利于作者的
 
 **编排状态机** （🟡 partial · 规模 L）
 
-确定性状态机；可中断续跑；预算限制（论文数、LLM 费用）；两种运行模式。 已完成 v1：paperaudit case run 按案例模式跑 sources/ 与 inbox/ 中的 PDF，写 state.json（complete / waiting_for_agent）；回答任务后重跑即补全。待做：中断续跑的步骤状态、预算。 第 8 轮实跑发现并修复：case.yaml 未写 main: 时按文件名排序取第一个 PDF，'x-SI.pdf' 排在 'x.pdf' 之前，于是把 SI 当成主文审计、主文未审。现优先取文件名不像补充材料（且不在 si: 列表）的第一个 PDF；附测试。修复后主文与 SI 分别审计并互相比对。
+确定性状态机；可中断续跑；预算限制（论文数、LLM 费用）；两种运行模式。 已完成 v1：paperaudit case run 按案例模式跑 sources/ 与 inbox/ 中的 PDF，写 state.json（complete / waiting_for_agent）；回答任务后重跑即补全。待做：中断续跑的步骤状态、预算。 第 8 轮实跑发现并修复：case.yaml 未写 main: 时按文件名排序取第一个 PDF，'x-SI.pdf' 排在 'x.pdf' 之前，于是把 SI 当成主文审计、主文未审。现优先取文件名不像补充材料（且不在 si: 列表）的第一个 PDF；附测试。修复后主文与 SI 分别审计并互相比对。 第 9 轮：agent-hosted 重跑时，旧运行留下的未答任务（不同摘录生成的旧 id）一直挂在待办里，agent 会白答。现每次 case run 结束把本次未请求且未回答的任务移到 tasks/stale/，state.json 记 retired_tasks；实测退掉 23 个过期任务。
 
 验收标准：
 
@@ -1320,7 +1320,7 @@ SIFT/ORB + RANSAC，仅在同设备/同主题小组内；子图拆分；排除�
 
 **私有回归集** （🟡 partial · 规模 M）
 
-把五个手工核查案例整理为 expected.yaml（应复现的阳性、不应误报的阴性），存放在仓库外。 已完成：paperaudit bench regression 对仓库外 expected.yaml 逐条打分（阳性须由对应检测器在对应位置命中，阴性不得命中；后续里程碑的条目只列出不打分）。首个案例草稿 7/7 通过，待维护者确认；其余两个种子待补。 第 7 轮：私有回归集 11/12 计分项通过（文本前后矛盾一项由新 text_vs_text 检出），6 项需 set run / case / LLM 不计分；剩余缺口：单点偏离趋势（pattern.sequence 不覆盖）。 第 8 轮：私有回归集 12/13 计分项通过（新增 SI 图注与引用句材料不一致一项检出）；剩余缺口：单点偏离趋势。
+把五个手工核查案例整理为 expected.yaml（应复现的阳性、不应误报的阴性），存放在仓库外。 已完成：paperaudit bench regression 对仓库外 expected.yaml 逐条打分（阳性须由对应检测器在对应位置命中，阴性不得命中；后续里程碑的条目只列出不打分）。首个案例草稿 7/7 通过，待维护者确认；其余两个种子待补。 第 7 轮：私有回归集 11/12 计分项通过（文本前后矛盾一项由新 text_vs_text 检出），6 项需 set run / case / LLM 不计分；剩余缺口：单点偏离趋势（pattern.sequence 不覆盖）。 第 8 轮：私有回归集 12/13 计分项通过（新增 SI 图注与引用句材料不一致一项检出）；剩余缺口：单点偏离趋势。 第 9 轮：私有回归集 12/13 计分项通过（加入新指标后一度回退到 11/13，已修复）；剩余缺口：单点偏离趋势。
 
 验收标准：
 

@@ -74,14 +74,35 @@ def refute_task(f: Finding, excerpt: str) -> Task:
                       "cannot dismiss the finding; a human decides."))
 
 
+def _find(text: str, quote: str) -> int:
+    """Position of ``quote`` in ``text``, ignoring whitespace differences (line breaks)."""
+    if not quote:
+        return -1
+    i = text.find(quote)
+    if i >= 0:
+        return i
+    words = quote.split()[:8]
+    if len(words) < 3:
+        return -1
+    m = re.search(r"\s+".join(re.escape(w) for w in words), text)
+    return m.start() if m else -1
+
+
 def _excerpt(f: Finding, text: str, width: int = 2500) -> str:
+    """The passages the finding is about: one window per anchor, centred on its verbatim quote,
+    else on the table/figure label in its locator; the start of the paper only as a last resort."""
+    spots: list[int] = []
     for a in f.anchors:
-        m = re.match(r"((?:Table|Fig\.?|Figure)\s*\S+)", a.locator)
-        if m:
-            i = text.find(m.group(1))
-            if i >= 0:
-                return text[max(0, i - 300): i + width]
-    return text[:width]
+        i = _find(text, (a.verbatim or "").strip())
+        if i < 0:
+            m = re.search(r"((?:Table|Fig\.?|Figure)\s*S?\d+)", a.locator)
+            i = text.find(m.group(1)) if m else -1
+        if i >= 0 and all(abs(i - j) > width // 2 for j in spots):
+            spots.append(i)
+    if not spots:
+        return text[:width]
+    w = max(width // len(spots), 600)
+    return "\n[…]\n".join(text[max(0, i - w // 4): i + w - w // 4] for i in sorted(spots))
 
 
 def refute(findings: list[Finding], resolver: Resolver, doc_text: str,
