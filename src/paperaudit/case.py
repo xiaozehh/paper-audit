@@ -57,6 +57,14 @@ def case_pdfs(case_dir: str | Path) -> list[Path]:
     return sorted((d / "sources").glob("*.pdf")) + sorted((d / "inbox").glob("*.pdf"))
 
 
+def main_pdf(pdfs: list[Path], meta: dict[str, Any]) -> Path:
+    """Without ``main:``, the first PDF that is not supplementary material (by name or ``si:``);
+    sorting alone would put ``x-SI.pdf`` before ``x.pdf``."""
+    si_names = set(meta.get("si") or [])
+    return next((p for p in pdfs if p.name not in si_names and not SI_NAME.search(p.stem)),
+                pdfs[0])
+
+
 def run_case(case_dir: str | Path, provider: Any = None) -> dict[str, Any]:
     """Audit a case: the main paper in its LLM mode, then one-hop provenance of cited baselines.
 
@@ -93,7 +101,7 @@ def run_case(case_dir: str | Path, provider: Any = None) -> dict[str, Any]:
         state: dict[str, Any] = {"status": "no_documents", "mode": mode, "documents": []}
         (d / "state.json").write_text(json.dumps(state, indent=1), "utf-8")
         return state
-    main = next((p for p in pdfs if p.name == meta.get("main")), pdfs[0])
+    main = next((p for p in pdfs if p.name == meta.get("main")), None) or main_pdf(pdfs, meta)
     refuter = None
     if mode == "agent-hosted":
         refuter = Resolver(mode=mode, store=store)

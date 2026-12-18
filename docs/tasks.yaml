@@ -474,7 +474,7 @@ tasks:
     labels: [understand]
     status: partial
     deps: [UND-02]
-    desc: "sample / material / instrument / distance / temperature / date / run，写入 identities 表，并检查正文、图注、SI 之间的冲突。 已完成 v1（detectors/identity，确定性）：每个图/表从图注与只引用它的句子中取距离、温度、材料牌号；图注与引用句同类取值不相交即报 identity_conflict；dup.curves 的跨图相同数据按面板字母对照图注身份，不同则 critical + P。待做：LLM 辅助抽取、正文/SI 方法段、图例文字。"
+    desc: "sample / material / instrument / distance / temperature / date / run，写入 identities 表，并检查正文、图注、SI 之间的冲突。 已完成 v1（detectors/identity，确定性）：每个图/表从图注与只引用它的句子中取距离、温度、材料牌号；图注与引用句同类取值不相交即报 identity_conflict；dup.curves 的跨图相同数据按面板字母对照图注身份，不同则 critical + P。待做：LLM 辅助抽取、正文/SI 方法段、图例文字。 第 8 轮在私有集 40 篇上实跑验证 identity.conflict，修了三类问题：① 'Fig. S2 shows …' 这类以图号开头的引用句被当成图注丢弃；② 句子切分在 'Fig.' 后遇大写字母（如 'Fig. S1'）即断句，补充材料图的引用全部丢失（text_refs、fractions 共用此切分，一并修复）；③ 形如数字-字母-数字的牌号（如 5A06）不被识别。同时压低误报：温度统一换算为 K、纳米级长度（波长、特征尺寸）不作身份事实、裸四位数只在材料词旁才算牌号、千分位逗号、2% 容差、比较句（similar to / increased to 等）不比距离和温度、数值条件冲突降为 minor。全库命中从 20 降到 3（1 个预期命中，2 个已解释的 minor 误报）。"
     accept:
       - "同一论文中材料或条件标签冲突被检出"
 
@@ -739,7 +739,7 @@ tasks:
     labels: [orchestrator]
     status: partial
     deps: [LED-02, REV-03]
-    desc: "确定性状态机；可中断续跑；预算限制（论文数、LLM 费用）；两种运行模式。 已完成 v1：paperaudit case run 按案例模式跑 sources/ 与 inbox/ 中的 PDF，写 state.json（complete / waiting_for_agent）；回答任务后重跑即补全。待做：中断续跑的步骤状态、预算。"
+    desc: "确定性状态机；可中断续跑；预算限制（论文数、LLM 费用）；两种运行模式。 已完成 v1：paperaudit case run 按案例模式跑 sources/ 与 inbox/ 中的 PDF，写 state.json（complete / waiting_for_agent）；回答任务后重跑即补全。待做：中断续跑的步骤状态、预算。 第 8 轮实跑发现并修复：case.yaml 未写 main: 时按文件名排序取第一个 PDF，'x-SI.pdf' 排在 'x.pdf' 之前，于是把 SI 当成主文审计、主文未审。现优先取文件名不像补充材料（且不在 si: 列表）的第一个 PDF；附测试。修复后主文与 SI 分别审计并互相比对。"
     accept:
       - "中途中断后续跑结果与一次跑完相同"
 
@@ -1140,7 +1140,7 @@ tasks:
     labels: [eval, ethics]
     status: partial
     deps: [INF-07]
-    desc: "把五个手工核查案例整理为 expected.yaml（应复现的阳性、不应误报的阴性），存放在仓库外。 已完成：paperaudit bench regression 对仓库外 expected.yaml 逐条打分（阳性须由对应检测器在对应位置命中，阴性不得命中；后续里程碑的条目只列出不打分）。首个案例草稿 7/7 通过，待维护者确认；其余两个种子待补。 第 7 轮：私有回归集 11/12 计分项通过（文本前后矛盾一项由新 text_vs_text 检出），6 项需 set run / case / LLM 不计分；剩余缺口：单点偏离趋势（pattern.sequence 不覆盖）。"
+    desc: "把五个手工核查案例整理为 expected.yaml（应复现的阳性、不应误报的阴性），存放在仓库外。 已完成：paperaudit bench regression 对仓库外 expected.yaml 逐条打分（阳性须由对应检测器在对应位置命中，阴性不得命中；后续里程碑的条目只列出不打分）。首个案例草稿 7/7 通过，待维护者确认；其余两个种子待补。 第 7 轮：私有回归集 11/12 计分项通过（文本前后矛盾一项由新 text_vs_text 检出），6 项需 set run / case / LLM 不计分；剩余缺口：单点偏离趋势（pattern.sequence 不覆盖）。 第 8 轮：私有回归集 12/13 计分项通过（新增 SI 图注与引用句材料不一致一项检出）；剩余缺口：单点偏离趋势。"
     accept:
       - "每个案例至少 3 条阳性、3 条阴性"
 

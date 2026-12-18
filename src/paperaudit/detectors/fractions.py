@@ -12,7 +12,9 @@ from ..models import Anchor, Category, Finding, Severity, Status
 from .text_tables import text_numbers
 
 SHARE = re.compile(r"(?P<a>[A-Za-z*][\w*+\-]{0,12})\s*/\s*\(\s*(?P=a)\s*\+\s*[\w*+\-]{1,12}\s*\)")
-SENT = re.compile(r"(?<=[.!?])\s+(?=[A-Z])")
+# no split after abbreviations such as "Fig." in "Fig. S2" or "et al."
+SENT = re.compile(r"(?<!\bFig\.)(?<!\bFigs\.)(?<!\bEq\.)(?<!\bEqs\.)(?<!\bRef\.)(?<!\bRefs\.)"
+                  r"(?<!\bal\.)(?<!\bvs\.)(?<!\bNo\.)(?<!\bSec\.)(?<=[.!?])\s+(?=[A-Z])")
 
 
 def apply(doc_id: str, text: str) -> list[Finding]:

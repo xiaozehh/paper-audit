@@ -7,7 +7,7 @@ reviews (identity conflicts). For every figure/table, identity facts are collect
 caption and from each sentence that cites it:
 
 - lengths/distances (number + km | m | mm | μm | nm), temperatures (°C | K),
-- material / sample grades: tokens like 5083, 7075-T6, SiC/7075Al, Ti-6Al-4V.
+- material / sample grades: tokens like 5083, 5A06, 7075-T6, SiC/7075Al, Ti-6Al-4V.
 
 A conflict is reported when the caption and a citing sentence give *different* values of a
 type and *no common* value (a sentence comparing two conditions usually names both). Sentences
@@ -25,25 +25,43 @@ from typing import Any
 from ..models import Anchor, Category, Finding, IntentTag, Severity, Status
 from .text_refs import REF, _prose, _source_key
 
-DIST = re.compile(r"(\d+(?:\.\d+)?)\s*(km|mm|μm|µm|um|nm|m)\b")
+# sample/specimen/link sizes; nm-scale values are wavelengths or measured feature sizes
+DIST = re.compile(r"(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*(km|mm|m)\b")
+COMPARATIVE = re.compile(r"\b(similar to|compared (with|to)|than|in contrast|unlike|whereas|"
+                         r"increased to|decreased to|reduced to|raised to|instead of)\b",
+                         re.IGNORECASE)
 TEMP = re.compile(r"(-?\d+(?:\.\d+)?)\s*(°C|℃|K)\b")
 GRADE = re.compile(r"\b(?:[A-Z][A-Za-z]{0,3}p?/)?\d{4}[A-Z]?\d?(?:-T\d+)?(?:/?[A-Z][a-z]?)?\b"
+                   r"|\b\d[A-Z]\d{2}(?:-T\d+)?\b"          # grades such as 5A06, 7A04-T6
                    r"|\b[A-Z][a-z]?(?:-\d+[A-Z][a-z]?){1,3}\b")
 YEAR = re.compile(r"^(19|20)\d\d$")
-SENT = re.compile(r"(?<=[.!?])\s+(?=[A-Z])")
+BARE = re.compile(r"^\d{4}$")
+# a bare four-digit token is a grade only next to a material word ("alloy 5083", "5083 steel")
+MATERIAL_WORD = re.compile(r"\b(alloys?|alumin(i)?um|steels?|AA|Al|Mg|Ti|Cu|grade|superalloy|"
+                           r"composites?|plates?|sheets?)\b", re.IGNORECASE)
+# no split after abbreviations such as "Fig." in "Fig. S2" or "et al."
+SENT = re.compile(r"(?<!\bFig\.)(?<!\bFigs\.)(?<!\bEq\.)(?<!\bEqs\.)(?<!\bRef\.)(?<!\bRefs\.)"
+                  r"(?<!\bal\.)(?<!\bvs\.)(?<!\bNo\.)(?<!\bSec\.)(?<=[.!?])\s+(?=[A-Z])")
 
 
 def facts(text: str) -> dict[str, set[str]]:
     out: dict[str, set[str]] = {"distance": set(), "temperature": set(), "material": set()}
     for m in DIST.finditer(text):
         unit = m.group(2).replace("µ", "μ").replace("um", "μm")
-        out["distance"].add(f"{float(m.group(1)):g} {unit}")
+        out["distance"].add(f"{float(m.group(1).replace(',', '')):g} {unit}")
     for m in TEMP.finditer(text):
-        out["temperature"].add(f"{float(m.group(1)):g} {m.group(2).replace('℃', '°C')}")
+        kelvin = float(m.group(1)) + (0 if m.group(2) == "K" else 273.15)
+        out["temperature"].add(f"{round(kelvin):d} K")   # 260 °C and 533 K are one temperature
     for m in GRADE.finditer(text):
         tok = m.group(0)
-        if not YEAR.match(tok):
-            out["material"].add(tok)
+        if YEAR.match(tok):
+            continue
+        if BARE.match(tok):
+            near = text[max(0, m.start() - 25):m.end() + 25]
+            if not MATERIAL_WORD.search(near) or re.match(r"\s*(nm|rpm|K|°|℃|s|Hz|r/min|min)\b",
+                                                          text[m.end():m.end() + 6]):
+                continue
+        out["material"].add(tok)
     return out
 
 
@@ -64,6 +82,26 @@ def _citing(text: str) -> list[tuple[str, str]]:
         if len(refs) == 1 and _prose(s):
             out.append((next(iter(refs)), s))
     return out
+
+
+def _qty(fact: str) -> tuple[float, str] | None:
+    parts = fact.split(" ")
+    try:
+        return float(parts[0]), parts[1]
+    except (ValueError, IndexError):
+        return None
+
+
+def _overlap(a: set[str], b: set[str], rel: float = 0.02) -> bool:
+    """Shared fact, allowing 2 % for numeric facts (2000 km vs 2,000.3 km)."""
+    if a & b:
+        return True
+    for x in a:
+        for y in b:
+            qx, qy = _qty(x), _qty(y)
+            if qx and qy and qx[1] == qy[1] and abs(qx[0] - qy[0]) <= rel * max(abs(qx[0]), 1e-9):
+                return True
+    return False
 
 
 def _key(loc: Any) -> str:
@@ -93,16 +131,20 @@ def apply(doc_id: str, text: str, located: list[Any],
             continue
         loc, cf = caps[src]
         sf = facts(sent)
+        comparative = bool(COMPARATIVE.search(sent))
         for typ in ("distance", "temperature", "material"):
             a, b = cf[typ], sf[typ]
-            if a and b and not (a & b):
+            if typ != "material" and comparative:
+                continue   # the sentence sets the figure against another condition
+            if a and b and not _overlap(a, b):
                 out.append(_finding(
                     doc_id,
                     [Anchor(doc_id=doc_id, page=loc.page, locator=f"{src} caption",
                             verbatim=(loc.caption or "")[:300]),
                      Anchor(doc_id=doc_id, locator=f"text citing {src}", verbatim=sent[:300])],
                     f"{src}: caption gives {typ} {sorted(a)}, a sentence citing it gives "
-                    f"{sorted(b)}", {"type": typ, "caption": sorted(a), "text": sorted(b)}))
+                    f"{sorted(b)}", {"type": typ, "caption": sorted(a), "text": sorted(b)},
+                    severity=Severity.major if typ == "material" else Severity.minor))
     for l1, l2 in crosslinks or []:
         s1, p1 = (l1.split("#") + [""])[:2]
         s2, p2 = (l2.split("#") + [""])[:2]
@@ -113,7 +155,7 @@ def apply(doc_id: str, text: str, located: list[Any],
         s1, s2 = f"{s1}{f'({p1})' if p1 else ''}", f"{s2}{f'({p2})' if p2 else ''}"
         for typ in ("distance", "temperature", "material"):
             a, b = f1[typ], f2[typ]
-            if a and b and not (a & b):
+            if a and b and not _overlap(a, b):
                 out.append(_finding(
                     doc_id,
                     [Anchor(doc_id=doc_id, locator=f"{s1} caption", verbatim=""),
