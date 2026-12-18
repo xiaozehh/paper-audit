@@ -66,9 +66,18 @@ def test_metric_domain_normalizes_explicit_percentage_units(raw, metric, unit):
     assert run.n_candidates == 0
 
 
-def test_metric_domain_missing_unit_downgrades_scale_dependent_violation():
+def test_metric_domain_missing_unit_alone_is_not_a_finding():
+    # 1.5 is impossible as a fraction but fine as a percentage: no finding on its own.
     run = execute(_metric_domain(), DetectorContext(
         doc_id="doc", available=CAPS, values=[_value("1.5", "accuracy")]))
+    assert run.n_candidates == 0
+
+
+def test_metric_domain_missing_unit_flags_mixed_scale_column():
+    vals = [_value(r, "accuracy") for r in ("0.83", "0.91", "1.5")]
+    for i, v in enumerate(vals):
+        v.value_id = f"doc:T1:r{i}c2"
+    run = execute(_metric_domain(), DetectorContext(doc_id="doc", available=CAPS, values=vals))
     assert run.n_candidates == 1
     finding = run.findings[0]
     assert finding.severity.value == "minor"

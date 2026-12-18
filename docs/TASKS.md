@@ -110,7 +110,7 @@ pre-commit（ruff、mypy、TASKS.md 同步检查）；CI 中运行 ruff 与 mypy
 
 **私有回归测试框架** （✅ done · 规模 M）
 
-环境变量 PAPERAUDIT_PRIVATE_FIXTURES 指向仓库外的目录；pytest 标记 private，在 CI 中自动跳过；目录格式：每个案例一份 expected.yaml（应找到的阳性、不应误报的阴性）加 PDF。
+环境变量 PAPERAUDIT_PRIVATE_FIXTURES 指向仓库外的目录；pytest 标记 private，在 CI 中自动跳过；目录格式：每个案例一份 expected.yaml（应找到的阳性、不应误报的阴性）加 PDF。 验证（第 6 轮）：期望项新增 needs 字段（corpus / llm / case），单篇无 LLM 的 bench 不给这些项打分并标明原因，fingerprint*/proposer 自动推断。私有回归集结果：10/12 计分项通过，6 项需 set run / LLM / 后续里程碑；两项真实缺口：E09（单点偏离趋势，pattern.sequence 不覆盖）、E11（摘要与结论之间的文本数值矛盾，暂无 text_vs_text 检测器）。
 
 验收标准：
 
@@ -705,7 +705,7 @@ min ≤ mean ≤ max；标准差上界的一组不等式（样本/总体两种�
 
 **metric_domain 单位感知** （✅ done · 规模 S）
 
-比例与百分比自动换算；单位缺失时降级为提示。 已完成：合并外部贡献 #113（重排为 #143）：百分比/比例单位换算，无单位时两种尺度都越界才报 major，否则 minor。
+比例与百分比自动换算；单位缺失时降级为提示。 已完成：合并外部贡献 #113（重排为 #143）：百分比/比例单位换算，无单位时两种尺度都越界才报 major，否则 minor。 验证（第 6 轮）：注入基准发现回归——无单位的百分比指标只要两种读法（0–100 / 0–1）结论不同就报 finding，40 篇干净合成论文里 5 篇共 108 条误报。修正：只有两种读法都越界才报；另加按列检查（同一列混用 0–1 与 >1 的值才报 minor）。修后误报 0/40，检出率不变。附正负 fixture。
 
 验收标准：
 
@@ -1296,7 +1296,7 @@ SIFT/ORB + RANSAC，仅在同设备/同主题小组内；子图拆分；排除�
 
 **合成错误注入生成器** （🟡 partial · 规模 L）
 
-在开放获取论文的表格/曲线上注入：汇总行错误、超界值、网格化、重复行、曲线复制、标签互换；生成带标注的测试集。 已完成 v1：paperaudit bench inject 生成带一个已知错误的合成论文（汇总行、超界、重复行、统计约束）与干净对照，端到端统计检出率与误报；--hard 模式（窄双栏表、分组表头、仅差 3–6 个末位单位）。当前两种模式均为 80/80 检出、40 篇干净论文 0 误报。待做：在开放获取真实论文的表格上注入、曲线复制、标签互换。
+在开放获取论文的表格/曲线上注入：汇总行错误、超界值、网格化、重复行、曲线复制、标签互换；生成带标注的测试集。 已完成 v1：paperaudit bench inject 生成带一个已知错误的合成论文（汇总行、超界、重复行、统计约束）与干净对照，端到端统计检出率与误报；--hard 模式（窄双栏表、分组表头、仅差 3–6 个末位单位）。当前两种模式均为 80/80 检出、40 篇干净论文 0 误报。待做：在开放获取真实论文的表格上注入、曲线复制、标签互换。 验证（第 6 轮）：--hard 注入基准 summary 19/20、domain 20/20、dup_row 20/20、stats 20/20；干净论文误报 0/40（修复 metric_domain 前为 5/40、108 条）。漏检 summary-012 待查。
 
 验收标准：
 
@@ -1380,7 +1380,7 @@ design.md 英文版；快速上手；两种运行模式指南（含在 Claude Co
 
 **发布 v0.1.0** （🟡 partial · 规模 S）
 
-PyPI 发布、GitHub Release、CHANGELOG。 v0.1.0 已准备：版本号 0.1.0（Alpha），CHANGELOG 0.1.0 段落；CI 增加 wheel 构建并在干净 venv 中安装做冒烟测试；release.yml 改为打 tag 只构建并把发行包挂到 GitHub Release，PyPI/TestPyPI 改为手动 workflow_dispatch（需维护者先配置 trusted publisher，PyPI 上传不可撤回）。GitHub Release v0.1.0 已创建。待做：PyPI 发布（维护者）。
+PyPI 发布、GitHub Release、CHANGELOG。 v0.1.0 已准备：版本号 0.1.0（Alpha），CHANGELOG 0.1.0 段落；CI 增加 wheel 构建并在干净 venv 中安装做冒烟测试；release.yml 改为打 tag 只构建并把发行包挂到 GitHub Release，PyPI/TestPyPI 改为手动 workflow_dispatch（需维护者先配置 trusted publisher，PyPI 上传不可撤回）。GitHub Release v0.1.0 已创建。待做：PyPI 发布（维护者）。 v0.1.0 已准备：版本号 0.1.0（Alpha），CHANGELOG 0.1.0 段落；CI 增加 wheel 构建并在干净 venv 中安装做冒烟测试（已通过）；release.yml 改为打 tag 只构建并把发行包挂到已有的 GitHub Release，PyPI/TestPyPI 改为手动 workflow_dispatch（需维护者先配置 trusted publisher，PyPI 上传不可撤回）。待做（维护者）：创建 GitHub Release v0.1.0（本会话无权限），PyPI 发布。
 
 验收标准：
 

@@ -19,6 +19,7 @@ import uuid
 from decimal import Decimal
 from functools import lru_cache
 from importlib import resources
+from typing import Any
 
 import yaml
 
@@ -68,6 +69,7 @@ class MetricDomain:
         tested, findings = 0, []
         hits_by_col: dict[str, list[Finding]] = {}
         size_by_col: dict[str, int] = {}
+        amb_by_col: dict[str, list[tuple[Any, dict[str, Any]]]] = {}
         for v in ctx.values:
             if v.metric and v.extraction_status == "ok":
                 size_by_col[_column(v.value_id)] = size_by_col.get(_column(v.value_id), 0) + 1
@@ -105,37 +107,15 @@ class MetricDomain:
             ]
             below = all(item[0] for item in violations)
             above = all(item[1] for item in violations)
-            scale_uncertain = ambiguous_scale and any(
-                item != violations[0] for item in violations[1:]
-            )
-            if scale_uncertain:
-                below = above = False
-            if not (below or above) and not scale_uncertain:
+            # A unitless value is impossible only if every reading (0–100 and 0–1) violates the
+            # domain; one reading being fine (e.g. accuracy 76.5 as a percentage) is no finding.
+            if ambiguous_scale and dmax is not None:
+                amb_by_col.setdefault(_column(v.value_id), []).append((v, spec))
+            if not (below or above):
                 continue
             better = spec.get("better")            # "lower" | "higher" | None
             tags: list[IntentTag] = []
             direction = Direction()
-            if scale_uncertain:
-                bound = f"{spec.get('min', '−∞')}–{spec.get('max', '∞')}"
-                findings.append(Finding(
-                    finding_id=f"F-{uuid.uuid4().hex[:8]}",
-                    doc_id=v.doc_id,
-                    category=Category.numeric_inconsistency,
-                    status=Status.candidate,
-                    intent_tags=[],
-                    severity=Severity.minor,
-                    detector=self.id,
-                    anchors=[v.anchor],
-                    observed=f"{spec['name']} = {v.raw}",
-                    expected=(f"{spec['name']} {bound} in {spec.get('unit', 'ratio')} "
-                              f"units ({spec.get('note', '')})".strip()),
-                    direction=Direction(),
-                    benign_explanations_tried=[],
-                    missing=["confirm whether the unitless value is a proportion or percentage",
-                             "confirm column metric and sign convention",
-                             "confirm cell extraction against page render"],
-                ))
-                continue
             if v.is_own_method is not None and better:
                 favourable = (below and better == "lower") or (above and better == "higher")
                 good_for_authors = favourable if v.is_own_method else not favourable
@@ -179,6 +159,24 @@ class MetricDomain:
                     f.benign_explanations_tried.append(
                         f"{len(hits)} of {n} values in this column are outside the domain: "
                         "the metric label is probably wrong for this column")
+        # One column mixing 0–1 values with values above 1 for a unitless percentage metric:
+        # some cells are probably fractions and others percentages (or a cell is misread).
+        for col, items in amb_by_col.items():
+            small = [v for v, _ in items if v.parsed is not None and 0 <= v.parsed <= 1]
+            big = [v for v, _ in items if v.parsed is not None and 1 < v.parsed <= 100]
+            if len(small) >= 2 and big and len(big) < len(small):
+                spec = items[0][1]
+                findings.append(Finding(
+                    finding_id=f"F-{uuid.uuid4().hex[:8]}", doc_id=ctx.doc_id,
+                    category=Category.numeric_inconsistency, status=Status.candidate,
+                    severity=Severity.minor, detector=self.id,
+                    anchors=[v.anchor for v in big[:5]],
+                    observed=(f"{spec['name']} column mixes {len(small)} values in 0–1 with "
+                              + ", ".join(v.raw for v in big[:5])),
+                    expected=f"one scale per column ({spec.get('note', '')})".strip(),
+                    benign_explanations_tried=["each value is possible on one of the two scales"],
+                    missing=["confirm whether the unitless value is a proportion or percentage",
+                             "confirm cell extraction against page render"]))
         findings.sort(key=lambda f: f.status != Status.candidate)
         open_ = [f for f in findings if f.status == Status.candidate]
         return DetectorRun(
