@@ -197,7 +197,8 @@ def run_pdf(pdf: str | Path, out_dir: str | Path, doc_id: str | None = None,
         images: list[Any] = []
         id_facts: list[tuple[str, dict[str, list[str]], str]] = []
         image_notes: list[str] = []
-        if detectors:
+        # images are needed for cross-paper fingerprints too (FP-04), so also when detectors=False
+        if True:
             from .extract.images import extract_images
 
             try:
