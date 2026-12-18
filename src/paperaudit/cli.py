@@ -428,6 +428,56 @@ def ledger_csv(run_dir: str) -> None:
         click.echo(p)
 
 
+@main.command("verify")
+@click.argument("run_dir", type=click.Path(exists=True, file_okay=False))
+@click.argument("pdf", type=click.Path(exists=True, dir_okay=False))
+def verify(run_dir: str, pdf: str) -> None:
+    """Second-path check (OCR of the rendered region) of every open finding's cell anchors."""
+    import json
+    from pathlib import Path
+
+    from .extract.verify import verify_region
+
+    data = json.loads((Path(run_dir) / "findings.json").read_text("utf-8"))
+    out = []
+    for f in data["findings"] if isinstance(data, dict) else data:
+        for a in f.get("anchors", []):
+            if a.get("page") and a.get("bbox") and a.get("verbatim"):
+                v = verify_region(pdf, a["page"], tuple(a["bbox"]), a["verbatim"])
+                out.append({"finding": f.get("finding_id"), "raw": v.raw, "ocr": v.ocr,
+                            "verdict": v.verdict})
+                click.echo(f"{f.get('finding_id')}  {v.verdict:10s} pdf={v.raw!r} ocr={v.ocr!r}")
+    (Path(run_dir) / "verify.json").write_text(json.dumps(out, indent=1), "utf-8")
+
+
+@main.command("diff")
+@click.argument("a", type=click.Path(exists=True, dir_okay=False))
+@click.argument("b", type=click.Path(exists=True, dir_okay=False))
+def diff(a: str, b: str) -> None:
+    """Numbers present in one version of a paper but not the other (preprint vs published)."""
+    from pathlib import Path
+
+    from .acquire.versions import diff_versions
+
+    d = diff_versions(Path(a), Path(b))
+    click.echo(f"shared numbers: {d['shared']}")
+    for side in ("only_a", "only_b"):
+        click.echo(f"\n{side} ({len(d[side])}):")
+        for it in d[side][:60]:
+            click.echo(f"  {it['raw']:>12}  …{it['context']}…")
+
+
+@main.command("costs")
+@click.argument("run_dirs", nargs=-1, required=True, type=click.Path(exists=True))
+def costs(run_dirs: tuple[str, ...]) -> None:
+    """Per-detector cost and yield from audit logs and review decisions."""
+    from pathlib import Path
+
+    from .eval.costs import collect, table
+
+    click.echo(table(collect([Path(d) for d in run_dirs])))
+
+
 @main.command("export")
 @click.argument("run_dirs", nargs=-1, required=True, type=click.Path(exists=True))
 @click.option("--out", "dest", required=True, type=click.Path(), help="zip file to write")

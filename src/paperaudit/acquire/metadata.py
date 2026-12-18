@@ -91,6 +91,7 @@ class Work(BaseModel):
     cited_by_count: int | None = None
     is_retracted: bool | None = None
     updates: list[Update] = Field(default_factory=list)
+    relations: list[dict[str, str]] = Field(default_factory=list)
     openalex_id: str | None = None
     sources: list[str] = Field(default_factory=list)       # "crossref", "openalex"
     source_urls: list[str] = Field(default_factory=list)   # cache keys, without secrets
@@ -127,6 +128,9 @@ def parse_crossref(message: dict[str, Any]) -> Work:
                               date="-".join(str(x) for x in parts if x) or None))
     return Work(doi=normalize_doi(message["DOI"]), title=_first(message.get("title")),
                 updates=updates,
+                relations=[{"type": k, "doi": normalize_doi(i["id"])}
+                           for k, v in (message.get("relation") or {}).items()
+                           for i in v or [] if i.get("id-type") == "doi"],
                 is_retracted=any("retract" in x.type for x in updates) or None,
                 year=year if isinstance(year, int) else None,
                 container=_first(message.get("container-title")),

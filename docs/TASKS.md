@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen_tasks_md.py` 从 `docs/tasks.yaml` 生成，请勿手改。
 > 修改任务请编辑 `docs/tasks.yaml`，然后重新生成。
 
-共 103 项：✅ 已完成 23 · 🟡 部分完成 59 · ⬜ 未开始 21
+共 103 项：✅ 已完成 25 · 🟡 部分完成 62 · ⬜ 未开始 16
 
 规模：S ≤ 1 天 · M 2–4 天 · L ≥ 1 周
 
@@ -12,11 +12,11 @@
 | 里程碑 | 目标 | 任务数 | 已完成 |
 |---|---|---:|---:|
 | M0 基础设施 | 仓库、CI、协作规范、私有回归测试框架就绪 | 9 | 7 |
-| M-a 获取与抽取 | 能把一篇论文可靠地变成带锚点的账本数据；抽取准确率有基准 | 21 | 7 |
+| M-a 获取与抽取 | 能把一篇论文可靠地变成带锚点的账本数据；抽取准确率有基准 | 21 | 8 |
 | M-b 单篇深审 | 对一篇论文端到端跑出 findings 与报告（api 与 agent-hosted 两种模式） | 34 | 6 |
 | M-c 溯源与跨文档 | 单跳溯源 + 手动指定论文集的跨文档指纹比对 + P 维度判定 | 15 | 1 |
 | M-d 扩展调查与界面 | 人工把关的作者/课题组扩展；本地 Web 界面 | 8 | 1 |
-| M-e 高级检测器 | 位图数字化、时间序列叠加、局部图片匹配、代码审查、物理对照 | 8 | 0 |
+| M-e 高级检测器 | 位图数字化、时间序列叠加、局部图片匹配、代码审查、物理对照 | 8 | 1 |
 | M-f 评估与发布 | 独立测试集评估，发布 v0.1.0 | 8 | 1 |
 
 ## 关键路径（按规模加权的最长依赖链，未完成部分）
@@ -149,7 +149,7 @@ pre-commit（ruff、mypy、TASKS.md 同步检查）；CI 中运行 ruff 与 mypy
 | 🟡 | [ACQ-02](#acq-02) | 开放获取全文解析链 | M | ACQ-01 | acquire |
 | 🟡 | [ACQ-03](#acq-03) | 出版状态：更正、撤稿、关注声明 | S | ACQ-01 | acquire |
 | ⬜ | [ACQ-04](#acq-04) | PubPeer 查询（先调研接口与条款） | S | — | acquire, ethics |
-| ⬜ | [ACQ-05](#acq-05) | 版本关系与身份校验 | M | ACQ-01, EXT-01 | acquire |
+| 🟡 | [ACQ-05](#acq-05) | 版本关系与身份校验 | M | ACQ-01, EXT-01 | acquire |
 | ✅ | [ACQ-06](#acq-06) | needs.md 生成与 inbox 匹配 | S | ACQ-02, ACQ-05 | acquire, ui |
 | 🟡 | [ACQ-07](#acq-07) | DOI 校验器 | S | ACQ-01 | acquire, ethics, good-first-issue |
 | ✅ | [ACQ-08](#acq-08) | 网络请求的离线录制回放 | S | — | acquire, infra |
@@ -161,10 +161,10 @@ pre-commit（ruff、mypy、TASKS.md 同步检查）；CI 中运行 ruff 与 mypy
 | ✅ | [EXT-06](#ext-06) | 图表编号与图注定位 | S | EXT-02 | extract |
 | 🟡 | [EXT-07](#ext-07) | 矢量曲线提取 | L | EXT-01, EXT-06 | extract |
 | ✅ | [EXT-08](#ext-08) | 图片对象枚举、哈希与角色分类 | M | EXT-01 | extract |
-| ⬜ | [EXT-09](#ext-09) | 按需第二路径验证 API | S | EXT-04 | extract |
+| 🟡 | [EXT-09](#ext-09) | 按需第二路径验证 API | S | EXT-04 | extract |
 | 🟡 | [EXT-10](#ext-10) | 抽取金标准集与准确率报告 | M | EXT-03 | extract, eval |
 | 🟡 | [LED-01](#led-01) | 账本读写层 | M | — | ledger |
-| ⬜ | [LED-02](#led-02) | 抽取结果入账 | S | LED-01, EXT-03, EXT-07, EXT-08 | ledger, extract |
+| ✅ | [LED-02](#led-02) | 抽取结果入账 | S | LED-01, EXT-03, EXT-07, EXT-08 | ledger, extract |
 | 🟡 | [LED-03](#led-03) | 账本导出（CSV/JSON） | S | LED-01 | ledger, good-first-issue |
 
 ### ACQ-01
@@ -214,9 +214,9 @@ Crossref 的 update-to/updated-by 关系与 Retraction Watch 数据；输出到 
 
 ### ACQ-05
 
-**版本关系与身份校验** （⬜ todo · 规模 M）
+**版本关系与身份校验** （🟡 partial · 规模 M）
 
-建立 预印本 ↔ 正式版 ↔ SI ↔ 勘误 关系；核对 PDF 首页标题/DOI 与元数据，不一致则报警。
+建立 预印本 ↔ 正式版 ↔ SI ↔ 勘误 关系；核对 PDF 首页标题/DOI 与元数据，不一致则报警。 已完成 v1：case run 用首页 DOI 或标题词核对主 PDF 身份，结果写入 state.json，失败记入报告；Crossref relation（预印本/正式版等）解析到 Work.relations。待做：自动取预印本并 diff。
 
 验收标准：
 
@@ -357,9 +357,9 @@ pdfplumber 的 curves/lines/rects 读矢量路径；坐标轴与刻度文字定�
 
 ### EXT-09
 
-**按需第二路径验证 API** （⬜ todo · 规模 S）
+**按需第二路径验证 API** （🟡 partial · 规模 S）
 
-给定单元格或曲线点，用独立路径重新抽取并返回一致/不一致。
+给定单元格或曲线点，用独立路径重新抽取并返回一致/不一致。 已完成 v1（extract/verify + paperaudit verify）：按锚点 bbox 以 600 dpi 渲染并 OCR，独立于文字层；只有 OCR 置信度 ≥80 时才判 disagree，其余记 unreadable。0011 上 12 格：5 agree、7 unreadable、0 误判。小字号表格 OCR 弱，视觉模型第二路径见 EXT-04。
 
 验收标准：
 
@@ -391,9 +391,9 @@ pdfplumber 的 curves/lines/rects 读矢量路径；坐标轴与刻度文字定�
 
 ### LED-02
 
-**抽取结果入账** （⬜ todo · 规模 S）
+**抽取结果入账** （✅ done · 规模 S）
 
-抽取输出写入账本，记录 extraction_method 与 status。
+抽取输出写入账本，记录 extraction_method 与 status。 已完成：数值、曲线（标明 vector/raster 来源）、图片（像素哈希、pHash、角色）、图注身份写入账本；ledger 提供 values_in / curves_of / find_raw 查询。
 
 验收标准：
 
@@ -1178,7 +1178,7 @@ FastAPI + 轻量前端：案例概览、needs、作者确认、候选勾选、fi
 | ⬜ | [T1-02](#t1-02) | 时间序列叠加 | M | EXT-07, T1-01 | detector |
 | 🟡 | [T1-03](#t1-03) | 局部图片匹配 | L | FP-04 | detector |
 | ⬜ | [T1-04](#t1-04) | 代码仓库静态审查 | L | — | detector |
-| ⬜ | [T1-05](#t1-05) | 版本差异比对 | S | ACQ-05, LED-02 | detector |
+| ✅ | [T1-05](#t1-05) | 版本差异比对 | S | ACQ-05, LED-02 | detector |
 | ⬜ | [T2-01](#t2-01) | 外部独立数据物理对照框架 | L | T1-01 | detector |
 | ⬜ | [T2-02](#t2-02) | 重新拟合与敏感性分析 | M | T1-01 | detector |
 | ⬜ | [T2-03](#t2-03) | 光谱噪声指纹 | L | T1-01 | detector |
@@ -1231,9 +1231,9 @@ SIFT/ORB + RANSAC，仅在同设备/同主题小组内；子图拆分；排除�
 
 ### T1-05
 
-**版本差异比对** （⬜ todo · 规模 S）
+**版本差异比对** （✅ done · 规模 S）
 
-预印本与正式版的数字、表格、图片差异；用于检验具体假设。
+预印本与正式版的数字、表格、图片差异；用于检验具体假设。 已完成：paperaudit diff A B 列出只在一个版本中出现的数字（≥3 位）及上下文。
 
 验收标准：
 
@@ -1287,7 +1287,7 @@ SIFT/ORB + RANSAC，仅在同设备/同主题小组内；子图拆分；排除�
 | ⬜ | [EVA-02](#eva-02) | 公开勘误/撤稿测试集 | M | ACQ-03 | eval, ethics |
 | 🟡 | [EVA-03](#eva-03) | 私有回归集 | M | INF-07 | eval, ethics |
 | ⬜ | [EVA-04](#eva-04) | 独立测试集评估 | L | ORC-03, EVA-01, EVA-02 | eval |
-| ⬜ | [EVA-05](#eva-05) | 检测器成本与收益统计 | S | ORC-02 | eval |
+| 🟡 | [EVA-05](#eva-05) | 检测器成本与收益统计 | S | ORC-02 | eval |
 | ⬜ | [DOC-01](#doc-01) | 英文文档与用户指南 | M | ORC-03 | docs |
 | ✅ | [DOC-02](#doc-02) | 检测器目录自动生成 | S | DET-01 | docs, good-first-issue |
 | ⬜ | [REL-01](#rel-01) | 发布 v0.1.0 | S | EVA-04, DOC-01, INF-08 | infra |
@@ -1342,9 +1342,9 @@ SIFT/ORB + RANSAC，仅在同设备/同主题小组内；子图拆分；排除�
 
 ### EVA-05
 
-**检测器成本与收益统计** （⬜ todo · 规模 S）
+**检测器成本与收益统计** （🟡 partial · 规模 S）
 
-从审计日志统计每个 detector 的耗时、候选数、人工确认率，用于调整 T0/T1/T2 分层。
+从审计日志统计每个 detector 的耗时、候选数、人工确认率，用于调整 T0/T1/T2 分层。 已完成 v1（paperaudit costs）：从 audit_run.jsonl 与 review 决定统计每个检测器的运行数、未运行数、耗时、候选数、确认/误报及确认率。
 
 验收标准：
 
