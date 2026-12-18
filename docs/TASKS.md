@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen_tasks_md.py` 从 `docs/tasks.yaml` 生成，请勿手改。
 > 修改任务请编辑 `docs/tasks.yaml`，然后重新生成。
 
-共 103 项：✅ 已完成 25 · 🟡 部分完成 67 · ⬜ 未开始 11
+共 103 项：✅ 已完成 25 · 🟡 部分完成 72 · ⬜ 未开始 6
 
 规模：S ≤ 1 天 · M 2–4 天 · L ≥ 1 周
 
@@ -156,7 +156,7 @@ pre-commit（ruff、mypy、TASKS.md 同步检查）；CI 中运行 ruff 与 mypy
 | ✅ | [EXT-01](#ext-01) | PDF 加载与页面渲染 | S | — | extract |
 | ✅ | [EXT-02](#ext-02) | 版面分析：分栏、串行、重复文本层 | M | EXT-01 | extract |
 | 🟡 | [EXT-03](#ext-03) | 表格检测与行列恢复 | L | EXT-01, EXT-02 | extract |
-| ⬜ | [EXT-04](#ext-04) | 表格第二路径：Docling 适配与 vision 校对接口 | M | EXT-03 | extract, llm |
+| 🟡 | [EXT-04](#ext-04) | 表格第二路径：Docling 适配与 vision 校对接口 | M | EXT-03 | extract, llm |
 | 🟡 | [EXT-05](#ext-05) | numparse 扩展 | M | EXT-01 | extract |
 | ✅ | [EXT-06](#ext-06) | 图表编号与图注定位 | S | EXT-02 | extract |
 | 🟡 | [EXT-07](#ext-07) | 矢量曲线提取 | L | EXT-01, EXT-06 | extract |
@@ -296,9 +296,9 @@ pdfplumber（pdfminer.six）词级文本 + bbox；pypdfium2 页面渲染，使�
 
 ### EXT-04
 
-**表格第二路径：Docling 适配与 vision 校对接口** （⬜ todo · 规模 M）
+**表格第二路径：Docling 适配与 vision 校对接口** （🟡 partial · 规模 M）
 
-可选依赖 Docling；vision LLM 校对接口（api 与 agent-hosted 两种模式下均可用）。
+可选依赖 Docling；vision LLM 校对接口（api 与 agent-hosted 两种模式下均可用）。 已完成 v1（understand/vision）：每张已抽取的表渲染成图，交给视觉模型（api 模式：Anthropic/OpenAI 图像输入）或 agent（任务 JSON 附图片路径）逐格读数；与文字层不一致的单元格标为 extraction_uncertain，依赖它们的 finding 最高 minor。视觉结果只能质疑、不能新增数值。可选 Docling 适配（未安装时不运行）。
 
 验收标准：
 
@@ -1175,13 +1175,13 @@ FastAPI + 轻量前端：案例概览、needs、作者确认、候选勾选、fi
 | | ID | 任务 | 规模 | 依赖 | 标签 |
 |---|---|---|---|---|---|
 | 🟡 | [T1-01](#t1-01) | 位图曲线数字化 | L | EXT-06 | detector, extract |
-| ⬜ | [T1-02](#t1-02) | 时间序列叠加 | M | EXT-07, T1-01 | detector |
+| 🟡 | [T1-02](#t1-02) | 时间序列叠加 | M | EXT-07, T1-01 | detector |
 | 🟡 | [T1-03](#t1-03) | 局部图片匹配 | L | FP-04 | detector |
 | ⬜ | [T1-04](#t1-04) | 代码仓库静态审查 | L | — | detector |
 | ✅ | [T1-05](#t1-05) | 版本差异比对 | S | ACQ-05, LED-02 | detector |
-| ⬜ | [T2-01](#t2-01) | 外部独立数据物理对照框架 | L | T1-01 | detector |
-| ⬜ | [T2-02](#t2-02) | 重新拟合与敏感性分析 | M | T1-01 | detector |
-| ⬜ | [T2-03](#t2-03) | 光谱噪声指纹 | L | T1-01 | detector |
+| 🟡 | [T2-01](#t2-01) | 外部独立数据物理对照框架 | L | T1-01 | detector |
+| 🟡 | [T2-02](#t2-02) | 重新拟合与敏感性分析 | M | T1-01 | detector |
+| 🟡 | [T2-03](#t2-03) | 光谱噪声指纹 | L | T1-01 | detector |
 
 ### T1-01
 
@@ -1197,9 +1197,9 @@ FastAPI + 轻量前端：案例概览、needs、作者确认、候选勾选、fi
 
 ### T1-02
 
-**时间序列叠加** （⬜ todo · 规模 M）
+**时间序列叠加** （🟡 partial · 规模 M）
 
-时间与纵向平移搜索、折返时刻比较、高频残差相关，含错位与无关曲线对照。
+时间与纵向平移搜索、折返时刻比较、高频残差相关，含错位与无关曲线对照。 已完成 v1（analysis/series.shift_match）：致密曲线网格搜索 x 平移与 y 偏移，按预先固定的窗口去趋势后比较高频残差相关，附“未平移”和“打乱残差”两个对照；dup.curves_intra 对同文致密线曲线报“平移复制”（≥0.9 相关、打乱对照 <0.3、平移 >2% 跨度），标 G。
 
 验收标准：
 
@@ -1243,9 +1243,9 @@ SIFT/ORB + RANSAC，仅在同设备/同主题小组内；子图拆分；排除�
 
 ### T2-01
 
-**外部独立数据物理对照框架** （⬜ todo · 规模 L）
+**外部独立数据物理对照框架** （🟡 partial · 规模 L）
 
-用户指定外部论文与条件，代入本文参数计算并比较；反例必须保留。
+用户指定外部论文与条件，代入本文参数计算并比较；反例必须保留。 已完成 v1：paperaudit external RUN CURVE ref.yaml，参考点须附来源与引文；一致与不一致都列出。
 
 验收标准：
 
@@ -1255,9 +1255,9 @@ SIFT/ORB + RANSAC，仅在同设备/同主题小组内；子图拆分；排除�
 
 ### T2-02
 
-**重新拟合与敏感性分析** （⬜ todo · 规模 M）
+**重新拟合与敏感性分析** （🟡 partial · 规模 M）
 
-对发表的曲线重新拟合常见模型，比较参数；评估参数对核心结论的影响。
+对发表的曲线重新拟合常见模型，比较参数；评估参数对核心结论的影响。 已完成 v1：refit（线性/幂律/指数，含标准误）与留一敏感性；CLI paperaudit refit RUN CURVE --model。
 
 验收标准：
 
@@ -1267,9 +1267,9 @@ SIFT/ORB + RANSAC，仅在同设备/同主题小组内；子图拆分；排除�
 
 ### T2-03
 
-**光谱噪声指纹** （⬜ todo · 规模 L）
+**光谱噪声指纹** （🟡 partial · 规模 L）
 
-去趋势后的噪声相关；预先固定窗口与尺度，报告全部尝试，防止多重比较挑峰值。
+去趋势后的噪声相关；预先固定窗口与尺度，报告全部尝试，防止多重比较挑峰值。 已完成 v1：残差相关在预先登记的 3 个窗口（5/11/21）上全部报告，不挑最大值；与 T1-02 共用对齐。
 
 验收标准：
 

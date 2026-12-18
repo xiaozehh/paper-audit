@@ -19,7 +19,8 @@ import itertools
 import math
 from typing import Any
 
-from ...models import Anchor, Category, DetectorRun, Severity, Tier
+from ...analysis.series import shift_match
+from ...models import Anchor, Category, DetectorRun, IntentTag, Severity, Tier
 from ..base import DetectorContext, register
 from ..tablekit import make_run, new_finding
 
@@ -222,6 +223,41 @@ class DupCurvesIntra:
                         missing=[QUESTION, "compare the two panels on the page render"],
                         extra={"matched": hit, "n": n},
                     ))
+        # T1-02 / T2-03: dense line curves that are one dataset shifted in time (and level)
+        dense = [c for c in curves if c.kind != "markers" and len(c.points or []) >= 50
+                 and c.x_scale != "log"][:40]
+        n_shift = 0
+        for i, a in enumerate(dense):
+            for b in dense[i + 1:]:
+                if not comparable(a, b) or _expected_pair(a, b):
+                    continue
+                n_shift += 1
+                r = shift_match(a.points, b.points, steps=201)
+                if r is None or r.overlap < 50:
+                    continue
+                span = min(max(p[0] for p in a.points) - min(p[0] for p in a.points),
+                           max(p[0] for p in b.points) - min(p[0] for p in b.points))
+                worst = min(r.residual_corr.values())
+                shuffled = abs(r.controls.get("shuffled_residual_corr", 1.0))
+                if worst >= 0.9 and shuffled < 0.3 and abs(r.shift) > 0.02 * span:
+                    findings.append(new_finding(
+                        ctx.doc_id, self.id, category=Category.data_reuse,
+                        severity=Severity.major,
+                        anchors=[_anchor(ctx.doc_id, a), _anchor(ctx.doc_id, b)],
+                        observed=(f"{b.id} equals {a.id} shifted by {r.shift:.4g} in x and "
+                                  f"{r.offset:.4g} in y: high-frequency residuals correlate "
+                                  + ", ".join(f"{v:.2f} (window {w})"
+                                              for w, v in r.residual_corr.items())
+                                  + f" over {r.overlap} points; controls: "
+                                  + ", ".join(f"{k} {v:.2f}" for k, v in r.controls.items())),
+                        expected="independent runs have independent noise",
+                        benign_explanations_tried=["same-panel line/marker pairs excluded",
+                                                   "shuffled-residual control"],
+                        missing=["are both traces stated to come from the same record?"],
+                        intent_tags=[IntentTag.G],
+                        extra={"shift": r.shift, "offset": r.offset,
+                               "residual_corr": r.residual_corr, "controls": r.controls}))
+        tested += n_shift
         for a, b, pm in partial:
             xs = ", ".join(f"{x:.3g}" for x in pm["x"])
             findings.append(new_finding(

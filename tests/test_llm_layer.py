@@ -113,7 +113,8 @@ def test_llm_labels_feed_detectors(tmp_path):
     assert dom_off and not dom_off[0].intent_tags                  # ownership unknown
 
     fake = FakeProvider({"table_labels": TABLE_LABELS, "claim_card": CLAIMS,
-                         "quantities": {"items": []}, "method_review": {"issues": []}})
+                         "quantities": {"items": []}, "method_review": {"issues": []},
+                         "table_vision": {"cells": []}})
     r = Resolver(mode="api", store=TaskStore(tmp_path / "on"), provider=fake)
     on = run_pdf(pdf, tmp_path / "on", evidence=False, resolver=r)
     dom = next(f for f in on.open_findings if f.detector.startswith("range.metric_domain"))
@@ -135,9 +136,9 @@ def test_case_run_agent_hosted(tmp_path):
     kinds = sorted({t["kind"] for t in store.pending()})
     assert state["status"] == "waiting_for_agent" and kinds == ["claim_card", "method_review",
                                                                 "quantities", "refute",
-                                                                "table_labels"]
+                                                                "table_labels", "table_vision"]
     answers = {"claim_card": CLAIMS, "table_labels": TABLE_LABELS, "quantities": {"items": []},
-               "method_review": {"issues": []},
+               "method_review": {"issues": []}, "table_vision": {"cells": []},
                "refute": {"contested": True, "reasons": [{"explanation": "maybe a typo"}]}}
     for _ in range(3):                 # new findings after labelling → new refute tasks
         for t in store.pending():
@@ -177,3 +178,26 @@ def test_method_proposer_findings_need_verbatim_quotes():
     assert dropped == 1
     f = _method_findings("D", ans)
     assert len(f) == 1 and f[0].category.value == "methodology" and f[0].severity.value == "minor"
+
+
+def test_vision_disagreement_marks_cells_uncertain(tmp_path, monkeypatch):
+    from types import SimpleNamespace as NS
+
+    from paperaudit.understand import vision
+    from paperaudit.understand.vision import VisionCell, VisionTable
+
+    cell_ok = NS(raw="12.5", status="ok", notes=[], bbox=(0, 0, 1, 1))
+    cell_bad = NS(raw="3.8", status="ok", notes=[], bbox=(0, 0, 1, 1))
+    t = NS(id="Table 1", caption="", status="ok", pages=[1], columns=["Method", "A", "B"],
+           rows=[NS(key="Ours", cells=[NS(raw="Ours", status="text", notes=[], bbox=None),
+                                       cell_ok, cell_bad])])
+
+    class R:
+        def resolve(self, task, source):
+            return VisionTable(cells=[VisionCell(row="Ours", col="A", text="12.5"),
+                                      VisionCell(row="Ours", col="B", text="3.9")])
+
+    monkeypatch.setattr(vision, "_crop", lambda doc, table, out: str(tmp_path / "x.png"))
+    notes = vision.vision_check(R(), None, [t], tmp_path)
+    assert cell_ok.status == "ok" and cell_bad.status == "extraction_uncertain"
+    assert "1 disagree" in notes[0]

@@ -36,7 +36,8 @@ class Provider(Protocol):
     @property
     def model(self) -> str: ...
 
-    def complete_json(self, system: str, user: str, schema: dict[str, Any]) -> dict[str, Any]:
+    def complete_json(self, system: str, user: str, schema: dict[str, Any],
+                      images: list[str] | None = None) -> dict[str, Any]:
         ...
 
 
@@ -67,6 +68,28 @@ def _json_from_text(text: str) -> dict[str, Any]:
     return out
 
 
+def _b64(path: str) -> str:
+    import base64
+
+    return base64.b64encode(Path(path).read_bytes()).decode()
+
+
+def _anthropic_content(user: str, images: list[str] | None) -> Any:
+    if not images:
+        return user
+    return [*({"type": "image", "source": {"type": "base64", "media_type": "image/png",
+                                            "data": _b64(p)}} for p in images),
+            {"type": "text", "text": user}]
+
+
+def _openai_content(user: str, images: list[str] | None) -> Any:
+    if not images:
+        return user
+    return [{"type": "text", "text": user},
+            *({"type": "image_url", "image_url": {"url": f"data:image/png;base64,{_b64(p)}"}}
+              for p in images)]
+
+
 @dataclass
 class AnthropicProvider:
     model: str
@@ -74,12 +97,14 @@ class AnthropicProvider:
     name: str = "anthropic"
     max_tokens: int = 4096
 
-    def complete_json(self, system: str, user: str, schema: dict[str, Any]) -> dict[str, Any]:
+    def complete_json(self, system: str, user: str, schema: dict[str, Any],
+                      images: list[str] | None = None) -> dict[str, Any]:
         tool = {"name": "answer", "description": "Return the answer.", "input_schema": schema}
         r = _post("https://api.anthropic.com/v1/messages",
                   {"x-api-key": self.api_key, "anthropic-version": "2023-06-01"},
                   {"model": self.model, "max_tokens": self.max_tokens, "system": system,
-                   "messages": [{"role": "user", "content": user}], "tools": [tool],
+                   "messages": [{"role": "user", "content": _anthropic_content(user, images)}],
+                   "tools": [tool],
                    "tool_choice": {"type": "tool", "name": "answer"}})
         for block in r.get("content", []):
             if block.get("type") == "tool_use":
@@ -94,13 +119,15 @@ class OpenAIProvider:
     base_url: str = "https://api.openai.com/v1"
     name: str = "openai"
 
-    def complete_json(self, system: str, user: str, schema: dict[str, Any]) -> dict[str, Any]:
+    def complete_json(self, system: str, user: str, schema: dict[str, Any],
+                      images: list[str] | None = None) -> dict[str, Any]:
         r = _post(f"{self.base_url.rstrip('/')}/chat/completions",
                   {"authorization": f"Bearer {self.api_key}"},
                   {"model": self.model,
                    "messages": [{"role": "system", "content": system},
-                                {"role": "user", "content": user + "\n\nAnswer with one JSON "
-                                 "object matching this schema:\n" + json.dumps(schema)}],
+                                {"role": "user", "content": _openai_content(
+                                    user + "\n\nAnswer with one JSON object matching this "
+                                    "schema:\n" + json.dumps(schema), images)}],
                    "response_format": {"type": "json_object"}})
         return _json_from_text(r["choices"][0]["message"]["content"])
 
@@ -115,7 +142,8 @@ class FakeProvider:
     model: str = "fake-1"
     calls: int = 0
 
-    def complete_json(self, system: str, user: str, schema: dict[str, Any]) -> dict[str, Any]:
+    def complete_json(self, system: str, user: str, schema: dict[str, Any],
+                      images: list[str] | None = None) -> dict[str, Any]:
         self.calls += 1
         kind = schema.get("title", "")
         a = self.answers.get(kind)
@@ -137,13 +165,15 @@ class CachedProvider:
     def model(self) -> str:
         return self.inner.model
 
-    def complete_json(self, system: str, user: str, schema: dict[str, Any]) -> dict[str, Any]:
-        key = hashlib.sha256(json.dumps([self.inner.name, self.inner.model, system, user, schema],
-                                        sort_keys=True).encode()).hexdigest()[:24]
+    def complete_json(self, system: str, user: str, schema: dict[str, Any],
+                      images: list[str] | None = None) -> dict[str, Any]:
+        img_h = [hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in images or []]
+        key = hashlib.sha256(json.dumps([self.inner.name, self.inner.model, system, user, schema,
+                                         img_h], sort_keys=True).encode()).hexdigest()[:24]
         path = self.cache_dir / f"{key}.json"
         if path.exists():
             return dict(json.loads(path.read_text("utf-8"))["answer"])
-        answer = self.inner.complete_json(system, user, schema)
+        answer = self.inner.complete_json(system, user, schema, images)
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps({"provider": self.inner.name, "model": self.inner.model,
                                     "answer": answer}, ensure_ascii=False), "utf-8")

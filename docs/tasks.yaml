@@ -283,9 +283,9 @@ tasks:
     milestone: M-a
     size: M
     labels: [extract, llm]
-    status: todo
+    status: partial
     deps: [EXT-03]
-    desc: "可选依赖 Docling；vision LLM 校对接口（api 与 agent-hosted 两种模式下均可用）。"
+    desc: "可选依赖 Docling；vision LLM 校对接口（api 与 agent-hosted 两种模式下均可用）。 已完成 v1（understand/vision）：每张已抽取的表渲染成图，交给视觉模型（api 模式：Anthropic/OpenAI 图像输入）或 agent（任务 JSON 附图片路径）逐格读数；与文字层不一致的单元格标为 extraction_uncertain，依赖它们的 finding 最高 minor。视觉结果只能质疑、不能新增数值。可选 Docling 适配（未安装时不运行）。"
     accept:
       - "两条路径不一致的单元格被标为 extraction_uncertain"
 
@@ -971,9 +971,9 @@ tasks:
     milestone: M-e
     size: M
     labels: [detector]
-    status: todo
+    status: partial
     deps: [EXT-07, T1-01]
-    desc: "时间与纵向平移搜索、折返时刻比较、高频残差相关，含错位与无关曲线对照。"
+    desc: "时间与纵向平移搜索、折返时刻比较、高频残差相关，含错位与无关曲线对照。 已完成 v1（analysis/series.shift_match）：致密曲线网格搜索 x 平移与 y 偏移，按预先固定的窗口去趋势后比较高频残差相关，附“未平移”和“打乱残差”两个对照；dup.curves_intra 对同文致密线曲线报“平移复制”（≥0.9 相关、打乱对照 <0.3、平移 >2% 跨度），标 G。"
     accept:
       - "合成的平移复制被检出"
 
@@ -1015,9 +1015,9 @@ tasks:
     milestone: M-e
     size: L
     labels: [detector]
-    status: todo
+    status: partial
     deps: [T1-01]
-    desc: "用户指定外部论文与条件，代入本文参数计算并比较；反例必须保留。"
+    desc: "用户指定外部论文与条件，代入本文参数计算并比较；反例必须保留。 已完成 v1：paperaudit external RUN CURVE ref.yaml，参考点须附来源与引文；一致与不一致都列出。"
     accept:
       - "报告同时列出吻合与不吻合的对照"
 
@@ -1026,9 +1026,9 @@ tasks:
     milestone: M-e
     size: M
     labels: [detector]
-    status: todo
+    status: partial
     deps: [T1-01]
-    desc: "对发表的曲线重新拟合常见模型，比较参数；评估参数对核心结论的影响。"
+    desc: "对发表的曲线重新拟合常见模型，比较参数；评估参数对核心结论的影响。 已完成 v1：refit（线性/幂律/指数，含标准误）与留一敏感性；CLI paperaudit refit RUN CURVE --model。"
     accept:
       - "合成数据上参数恢复正确"
 
@@ -1037,9 +1037,9 @@ tasks:
     milestone: M-e
     size: L
     labels: [detector]
-    status: todo
+    status: partial
     deps: [T1-01]
-    desc: "去趋势后的噪声相关；预先固定窗口与尺度，报告全部尝试，防止多重比较挑峰值。"
+    desc: "去趋势后的噪声相关；预先固定窗口与尺度，报告全部尝试，防止多重比较挑峰值。 已完成 v1：残差相关在预先登记的 3 个窗口（5/11/21）上全部报告，不挑最大值；与 T1-02 共用对齐。"
     accept:
       - "独立噪声不报；复制噪声被检出"
 
