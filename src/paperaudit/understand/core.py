@@ -131,6 +131,35 @@ def quantities_task(text: str, wanted: dict[str, str]) -> Task:
                       f"state. Never compute or estimate.\n{names}"))
 
 
+METHOD_KINDS = ("test_set_leakage", "circular_validation", "ground_truth_circularity",
+                "normalisation_uses_unknown", "selection_on_outcome", "baseline_not_comparable",
+                "overclaim", "other")
+
+
+class MethodIssue(BaseModel):
+    kind: str = Field(description="one of: " + ", ".join(METHOD_KINDS))
+    quote: str = Field(description="verbatim text from the paper that shows the issue")
+    explanation: str = Field(description="one or two sentences: why this is a problem; no "
+                                         "verdict on intent")
+
+
+class MethodReview(BaseModel):
+    issues: list[MethodIssue] = Field(default_factory=list)
+
+
+def method_task(text: str) -> Task:
+    return Task(
+        kind="method_review", answer_model=MethodReview, context=text[:MAX_CONTEXT],
+        meta={}, instructions=(
+            "Read the paper as a methods reviewer. List problems in how results were obtained "
+            "or evaluated that detectors on numbers cannot see: test data used to choose "
+            "thresholds, checkpoints or hyper-parameters; validation and test sets that are "
+            "the same; ground truth produced by the method being evaluated; normalisation that "
+            "uses the quantity to be predicted; baselines run under different conditions; "
+            "claims the experiments do not support. Quote the exact text for each. Report "
+            "only what the text shows; give no judgement about intent; an empty list is fine."))
+
+
 # ───────────────────────────── applying answers ─────────────────────────────
 
 @dataclass
@@ -140,6 +169,7 @@ class Understanding:
     pending: int = 0
     notes: list[str] = field(default_factory=list)
     quantities: Quantities | None = None
+    methods: MethodReview | None = None
 
 
 def understand(resolver: Resolver, layout: DocumentLayout, located: list[Located],
@@ -172,6 +202,13 @@ def understand(resolver: Resolver, layout: DocumentLayout, located: list[Located
         labels.columns = [c for c in labels.columns if c.column in cols]
         u.table_labels[t.id] = labels
     text = document_text(layout)
+    mr = resolver.resolve(method_task(text), text)
+    if mr is None:
+        u.pending += 1
+    else:
+        assert isinstance(mr, MethodReview)
+        mr.issues = [i for i in mr.issues if i.kind in METHOD_KINDS]
+        u.methods = mr
     wanted = wanted_quantities(text)
     if wanted:
         q = resolver.resolve(quantities_task(text, wanted), text)

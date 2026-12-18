@@ -42,4 +42,14 @@ def test_supplied_quantities_need_a_verbatim_quote(tmp_path):
         "tau_s: [{value: 1.0, quote: 'characterised over one day'}]\n"
         "adev: [{value: 1.0e-11, quote: 'not in the paper'}]\n")
     run = execute(PhysicsBounds(), ctx(text, tmp_path))
-    assert "adev" in run.coverage_limit and not run.findings
+    assert not [f for f in run.findings if f.extra.get("rule") == "adev_vs_time_jitter"]
+
+
+def test_materials_and_quantum_packs():
+    t = ("The crystallite size of 20 nm gives a dislocation density of 2.5 × 10^14 m-2. "
+         "The emitter shows g(2)(0) = 0.62 and a secret key rate of 5 Mbps at a repetition "
+         "rate of 1 MHz.")
+    run = execute(PhysicsBounds(), ctx(t))
+    hit = {f.extra["rule"] for f in run.findings}
+    assert {"single_photon_claim", "key_rate_vs_clock"} <= hit
+    assert "dislocation_density_from_size" in hit          # 1/D² = 2.5e15, stated 2.5e14

@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen_tasks_md.py` 从 `docs/tasks.yaml` 生成，请勿手改。
 > 修改任务请编辑 `docs/tasks.yaml`，然后重新生成。
 
-共 103 项：✅ 已完成 25 · 🟡 部分完成 62 · ⬜ 未开始 16
+共 103 项：✅ 已完成 25 · 🟡 部分完成 67 · ⬜ 未开始 11
 
 规模：S ≤ 1 天 · M 2–4 天 · L ≥ 1 周
 
@@ -441,7 +441,7 @@ pdfplumber 的 curves/lines/rects 读矢量路径；坐标轴与刻度文字定�
 | 🟡 | [DET-10](#det-10) | provenance.baseline_tagging | S | UND-02 | detector, provenance |
 | 🟡 | [DET-11](#det-11) | meta.publication_status | S | ACQ-03 | detector |
 | ✅ | [DET-12](#det-12) | metric_domain 单位感知 | S | DET-00 | detector, good-first-issue |
-| ⬜ | [REV-01](#rev-01) | Proposer | M | LLM-01, LLM-03 | review, llm |
+| 🟡 | [REV-01](#rev-01) | Proposer | M | LLM-01, LLM-03 | review, llm |
 | 🟡 | [REV-02](#rev-02) | Refuter（异族模型） | M | REV-01 | review, llm |
 | ✅ | [REV-03](#rev-03) | Adjudicator：规则引擎 | M | — | review |
 | 🟡 | [REV-04](#rev-04) | 人工分诊 CLI | M | REV-03 | review, ui |
@@ -715,9 +715,9 @@ min ≤ mean ≤ max；标准差上界的一组不等式（样本/总体两种�
 
 ### REV-01
 
-**Proposer** （⬜ todo · 规模 M）
+**Proposer** （🟡 partial · 规模 M）
 
-把 detector 命中写成 finding（锚点、观察、期望、良性解释）；通读全文提出方法类问题（循环验证、测试集泄漏、真值循环）。
+把 detector 命中写成 finding（锚点、观察、期望、良性解释）；通读全文提出方法类问题（循环验证、测试集泄漏、真值循环）。 已完成 v1：理解层 method_review 任务让 LLM/agent 列出方法问题（测试集泄漏、循环验证、真值循环、用未知量归一化、结果驱动的选择、基线条件不可比、过度声称），每条须有原文引文（不在原文即丢弃），落为 methodology/minor/candidate，需人工确认；LLM 不给严重度和意图判断。
 
 验收标准：
 
@@ -863,19 +863,19 @@ D / D- / P / G / R / E 标签；按 root cause 统计有利与不利于作者的
 |---|---|---|---|---|---|
 | 🟡 | [PRV-01](#prv-01) | 参考文献解析与被引来源定位 | M | ACQ-01, EXT-02 | provenance |
 | 🟡 | [PRV-02](#prv-02) | 被引原表获取与单元格匹配 | L | PRV-01, DET-10, ACQ-06 | provenance |
-| ⬜ | [PRV-03](#prv-03) | 共享数据前作检测 | M | UND-03, PRV-01 | provenance |
+| 🟡 | [PRV-03](#prv-03) | 共享数据前作检测 | M | UND-03, PRV-01 | provenance |
 | 🟡 | [FP-01](#fp-01) | 精确数字指纹索引 | M | LED-02 | fingerprint |
 | 🟡 | [FP-02](#fp-02) | 曲线指纹索引 | L | EXT-07 | fingerprint |
 | 🟡 | [FP-03](#fp-03) | 表格行指纹索引 | M | LED-02 | fingerprint |
-| ⬜ | [FP-04](#fp-04) | 图片指纹索引 | M | EXT-08 | fingerprint |
+| 🟡 | [FP-04](#fp-04) | 图片指纹索引 | M | EXT-08 | fingerprint |
 | 🟡 | [FP-05](#fp-05) | P 维度判定 | M | FP-01, FP-02, UND-03 | fingerprint, review |
 | ✅ | [FP-06](#fp-06) | 手动论文集模式 | S | FP-01 | fingerprint, ui |
 | 🟡 | [DOM-01](#dom-01) | 领域包：时频传递与精密测量 | M | DET-02 | domain |
 | 🟡 | [DOM-02](#dom-02) | 领域包：视频编码与显示 | S | DET-02 | domain |
 | 🟡 | [DOM-03](#dom-03) | 领域包：机器学习评测 | M | DET-01 | domain |
 | 🟡 | [DOM-04](#dom-04) | 领域包：优化算法基准 | S | DET-03 | domain |
-| ⬜ | [DOM-05](#dom-05) | 领域包：材料表征 | M | DET-02 | domain |
-| ⬜ | [DOM-06](#dom-06) | 领域包：量子光学与量子信息 | M | DET-02 | domain |
+| 🟡 | [DOM-05](#dom-05) | 领域包：材料表征 | M | DET-02 | domain |
+| 🟡 | [DOM-06](#dom-06) | 领域包：量子光学与量子信息 | M | DET-02 | domain |
 
 ### PRV-01
 
@@ -903,9 +903,9 @@ D / D- / P / G / R / E 标签；按 root cause 统计有利与不利于作者的
 
 ### PRV-03
 
-**共享数据前作检测** （⬜ todo · 规模 M）
+**共享数据前作检测** （🟡 partial · 规模 M）
 
-自引前作若使用同一系统/数据集，取前作核对数据来源、真值定义与方法是否已发表。
+自引前作若使用同一系统/数据集，取前作核对数据来源、真值定义与方法是否已发表。 已完成 v1（provenance/prior）：正文中“同一装置/数据/样品 … [n]”“按 [n] 的方法”等句子指向的参考文献加入待取清单（needs.md 写明原因），与被引基线一样做单跳比对。
 
 验收标准：
 
@@ -951,9 +951,9 @@ D / D- / P / G / R / E 标签；按 root cause 统计有利与不利于作者的
 
 ### FP-04
 
-**图片指纹索引** （⬜ todo · 规模 M）
+**图片指纹索引** （🟡 partial · 规模 M）
 
-像素哈希与 pHash；只在选定论文集内、只比较实验类图片。
+像素哈希与 pHash；只在选定论文集内、只比较实验类图片。 已完成 v1：set/case 比对时从各论文账本取实验类图片（排除图表、logo），像素哈希相同或 pHash ≤6 位即报，按 P 维度四问分类。仅限选定论文集。
 
 验收标准：
 
@@ -1035,9 +1035,9 @@ mIoU 与准确率定义、逐类平均、排名与并列、数据划分声明。
 
 ### DOM-05
 
-**领域包：材料表征** （⬜ todo · 规模 M）
+**领域包：材料表征** （🟡 partial · 规模 M）
 
-XRD/XPS/TDS 积分与单位、位错密度公式、热物性合理范围、工程单位体系提示。
+XRD/XPS/TDS 积分与单位、位错密度公式、热物性合理范围、工程单位体系提示。 已完成 v1（domains/materials.yaml）：位错密度与晶粒尺寸 δ≈1/D²、Scherrer 适用上限、相对密度 ≤100%、法拉第效率总和 ≤110%。
 
 验收标准：
 
@@ -1047,9 +1047,9 @@ XRD/XPS/TDS 积分与单位、位错密度公式、热物性合理范围、工�
 
 ### DOM-06
 
-**领域包：量子光学与量子信息** （⬜ todo · 规模 M）
+**领域包：量子光学与量子信息** （🟡 partial · 规模 M）
 
-保真度、g2、密钥率公式复算、过噪声预算、探测效率上限。
+保真度、g2、密钥率公式复算、过噪声预算、探测效率上限。 已完成 v1（domains/quantum.yaml）：g2(0)≥0、单光子源 g2(0)<0.5、保真度∈[0,1]、QBER≤50%、密钥率≤重复频率、干涉可见度≤100%。
 
 验收标准：
 

@@ -129,7 +129,13 @@ def run_case(case_dir: str | Path, provider: Any = None) -> dict[str, Any]:
     # ── provenance, one hop ──
     refs = parse_references(res.layout)
     cites = baseline_citations(res.tables)
-    wanted_nums = sorted({n for c in cites for n in c.refs if n in refs.entries}, key=int)
+    from .provenance.prior import shared_data_refs
+    from .understand.core import document_text
+
+    shared = {n: why for n, why in shared_data_refs(document_text(res.layout)).items()
+              if n in refs.entries}
+    wanted_nums = sorted({n for c in cites for n in c.refs if n in refs.entries} | set(shared),
+                         key=int)
     wanted = {n: refs.entries[n] for n in wanted_nums}
     others = [p for p in pdfs if p != main and p not in si]
     have = match_inbox(wanted, others)
@@ -163,6 +169,8 @@ def run_case(case_dir: str | Path, provider: Any = None) -> dict[str, Any]:
                 save_findings(res)
     for n, e in wanted.items():
         why = ", ".join(sorted({f"{c.table} row {c.row!r}" for c in cites if n in c.refs}))
+        if n in shared:
+            why = (why + "; " if why else "") + f"shared data/setup: “{shared[n][:120]}”"
         if n in have:
             fetches.append((e, why, Fetch(n, e.doi, "inbox", have[n])))
             continue
@@ -193,6 +201,7 @@ def run_case(case_dir: str | Path, provider: Any = None) -> dict[str, Any]:
         "identity_check": {"ok": ident.ok, "reason": ident.reason},
         "pending_tasks": [t["id"] for t in pending],
         "provenance": {"reference_style": refs.style, "cited_baselines": len(cites),
+                       "shared_data_refs": sorted(shared, key=int),
                        "references_wanted": wanted_nums,
                        "available": sorted(have, key=int),
                        "missing": [f.ref for _, _, f in fetches if f.ref not in have],

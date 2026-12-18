@@ -638,9 +638,9 @@ tasks:
     milestone: M-b
     size: M
     labels: [review, llm]
-    status: todo
+    status: partial
     deps: [LLM-01, LLM-03]
-    desc: "把 detector 命中写成 finding（锚点、观察、期望、良性解释）；通读全文提出方法类问题（循环验证、测试集泄漏、真值循环）。"
+    desc: "把 detector 命中写成 finding（锚点、观察、期望、良性解释）；通读全文提出方法类问题（循环验证、测试集泄漏、真值循环）。 已完成 v1：理解层 method_review 任务让 LLM/agent 列出方法问题（测试集泄漏、循环验证、真值循环、用未知量归一化、结果驱动的选择、基线条件不可比、过度声称），每条须有原文引文（不在原文即丢弃），落为 methodology/minor/candidate，需人工确认；LLM 不给严重度和意图判断。"
     accept:
       - "每条 finding 通过 schema 与 verbatim 校验"
 
@@ -793,9 +793,9 @@ tasks:
     milestone: M-c
     size: M
     labels: [provenance]
-    status: todo
+    status: partial
     deps: [UND-03, PRV-01]
-    desc: "自引前作若使用同一系统/数据集，取前作核对数据来源、真值定义与方法是否已发表。"
+    desc: "自引前作若使用同一系统/数据集，取前作核对数据来源、真值定义与方法是否已发表。 已完成 v1（provenance/prior）：正文中“同一装置/数据/样品 … [n]”“按 [n] 的方法”等句子指向的参考文献加入待取清单（needs.md 写明原因），与被引基线一样做单跳比对。"
     accept:
       - "前作已发表相同方法/公式时生成 finding"
 
@@ -837,9 +837,9 @@ tasks:
     milestone: M-c
     size: M
     labels: [fingerprint]
-    status: todo
+    status: partial
     deps: [EXT-08]
-    desc: "像素哈希与 pHash；只在选定论文集内、只比较实验类图片。"
+    desc: "像素哈希与 pHash；只在选定论文集内、只比较实验类图片。 已完成 v1：set/case 比对时从各论文账本取实验类图片（排除图表、logo），像素哈希相同或 pHash ≤6 位即报，按 P 维度四问分类。仅限选定论文集。"
     accept:
       - "期刊页眉与示意图不产生候选"
 
@@ -1093,9 +1093,9 @@ tasks:
     milestone: M-c
     size: M
     labels: [domain]
-    status: todo
+    status: partial
     deps: [DET-02]
-    desc: "XRD/XPS/TDS 积分与单位、位错密度公式、热物性合理范围、工程单位体系提示。"
+    desc: "XRD/XPS/TDS 积分与单位、位错密度公式、热物性合理范围、工程单位体系提示。 已完成 v1（domains/materials.yaml）：位错密度与晶粒尺寸 δ≈1/D²、Scherrer 适用上限、相对密度 ≤100%、法拉第效率总和 ≤110%。"
     accept:
       - "每条规则有出处说明与 fixtures"
 
@@ -1104,9 +1104,9 @@ tasks:
     milestone: M-c
     size: M
     labels: [domain]
-    status: todo
+    status: partial
     deps: [DET-02]
-    desc: "保真度、g2、密钥率公式复算、过噪声预算、探测效率上限。"
+    desc: "保真度、g2、密钥率公式复算、过噪声预算、探测效率上限。 已完成 v1（domains/quantum.yaml）：g2(0)≥0、单光子源 g2(0)<0.5、保真度∈[0,1]、QBER≤50%、密钥率≤重复频率、干涉可见度≤100%。"
     accept:
       - "每条规则有出处说明与 fixtures"
 

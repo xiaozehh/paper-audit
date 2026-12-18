@@ -1,0 +1,39 @@
+# Materials characterisation and electrochemistry (DOM-05, v1).
+rules:
+  dislocation_density_from_size:
+    inputs: [crystallite_size_m, dislocation_density_m2]
+    check: "0.5/crystallite_size_m**2 <= dislocation_density_m2 <= 2/crystallite_size_m**2"
+    severity: minor
+    note: "Williamson–Smallman estimate: dislocation density δ = 1/D² from the crystallite size"
+    source: "Williamson & Smallman (1956), δ = 1/D²"
+  scherrer_validity:
+    inputs: [crystallite_size_m]
+    check: "crystallite_size_m <= 200e-9"
+    severity: minor
+    note: "Scherrer sizes above ~100–200 nm are below instrumental broadening resolution"
+    source: "Scherrer equation applicability"
+  relative_density_bound:
+    inputs: [relative_density_percent]
+    check: "relative_density_percent <= 100.5"
+    note: "measured density cannot exceed the theoretical density"
+    source: "definition of relative density"
+  faradaic_efficiency_total:
+    inputs: [fe_total_percent]
+    check: "fe_total_percent <= 110"
+    note: "faradaic efficiencies of all products sum to ≤ 100 % (±10 % measurement error)"
+    source: "charge balance"
+quantities:
+  crystallite_size_m:
+    describe: "crystallite size from XRD (Scherrer)"
+    patterns: ["crystallite size[^.]{0,40}?(?P<v>NUM)\\s*(?P<u>nm|μm|µm|Å)"]
+    units: {nm: 1.0e-9, μm: 1.0e-6, µm: 1.0e-6, Å: 1.0e-10}
+  dislocation_density_m2:
+    describe: "dislocation density in m^-2"
+    patterns: ["dislocation density[^.]{0,40}?(?P<v>NUM)\\s*(?P<u>m-2|m−2|m\\^-2|cm-2|cm−2|lines/m2)"]
+    units: {m-2: 1.0, m−2: 1.0, "m^-2": 1.0, cm-2: 1.0e4, cm−2: 1.0e4, lines/m2: 1.0}
+  relative_density_percent:
+    describe: "relative density in percent of theoretical"
+    patterns: ["relative density[^.]{0,30}?(?P<v>\\d+(?:\\.\\d+)?)\\s*%"]
+  fe_total_percent:
+    describe: "sum of faradaic efficiencies of all products, percent"
+    patterns: ["total (?:faradaic efficiency|FE)[^.]{0,30}?(?P<v>\\d+(?:\\.\\d+)?)\\s*%"]

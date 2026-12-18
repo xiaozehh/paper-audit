@@ -18,6 +18,7 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
+import uuid
 from collections import Counter
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
@@ -43,7 +44,7 @@ from .extract.table_values import all_table_values
 from .extract.tables import Table, extract_tables
 from .ledger import insert_identities, insert_images, open_ledger
 from .llm.tasks import Resolver
-from .models import DetectorRun, Finding, LedgerValue, Severity, Status
+from .models import Anchor, Category, DetectorRun, Finding, LedgerValue, Severity, Status
 from .review import adjudicate
 from .review.triage import (
     RootCause,
@@ -93,6 +94,25 @@ def _json_default(o: Any) -> Any:
     if isinstance(o, Path):
         return str(o)
     raise TypeError(type(o).__name__)
+
+
+def _method_findings(doc_id: str, review: Any) -> list[Finding]:
+    """REV-01 proposer: method problems an LLM found, each tied to a verified verbatim quote.
+    They stay candidates for a human; the LLM gives no verdict, and severity is fixed here."""
+    if review is None:
+        return []
+    out = []
+    for i in review.issues:
+        out.append(Finding(
+            finding_id=f"F-{uuid.uuid4().hex[:8]}", doc_id=doc_id,
+            category=Category.methodology, status=Status.candidate, severity=Severity.minor,
+            detector="review.proposer.v1",
+            anchors=[Anchor(doc_id=doc_id, locator="text", verbatim=i.quote[:300])],
+            observed=f"{i.kind.replace('_', ' ')}: {i.explanation[:300]}",
+            expected="evaluation independent of the quantity being evaluated",
+            benign_explanations_tried=[], missing=["read the methods section; confirm by hand"],
+            extra={"kind": i.kind, "label_source": "llm", "require_human": True}))
+    return out
 
 
 def _place_text_anchors(findings: list[Any], layout: Any) -> None:
@@ -203,6 +223,7 @@ def run_pdf(pdf: str | Path, out_dir: str | Path, doc_id: str | None = None,
 
             findings += hidden_instructions(doc_id, text)
             findings += fractions.apply(doc_id, text)
+            findings += _method_findings(doc_id, u.methods)
             _place_text_anchors(findings, layout)
             # LED-02: images and caption identities join the ledger
             id_facts += [(identity._key(loc),

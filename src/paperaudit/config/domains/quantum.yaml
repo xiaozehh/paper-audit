@@ -1,0 +1,55 @@
+# Quantum optics and quantum information (DOM-06, v1).
+rules:
+  g2_nonnegative:
+    inputs: [g2_zero]
+    check: "g2_zero >= 0"
+    note: "g(2)(0) is a normalised intensity correlation and cannot be negative"
+    source: "definition of g(2)"
+  single_photon_claim:
+    inputs: [g2_zero]
+    check: "g2_zero < 0.5"
+    unless: "not a single[- ]photon|classical|thermal|coherent state|laser"
+    severity: minor
+    note: "a single-photon source requires g(2)(0) < 0.5"
+    source: "standard single-emitter criterion"
+  fidelity_bound:
+    inputs: [fidelity]
+    check: "0 <= fidelity <= 1.0005"
+    note: "fidelity lies in [0, 1]"
+    source: "definition"
+  qber_bound:
+    inputs: [qber_percent]
+    check: "qber_percent <= 50"
+    note: "QBER above 50 % means anti-correlated, not a usable key"
+    source: "definition of QBER"
+  key_rate_vs_clock:
+    inputs: [secret_key_rate_bps, repetition_rate_hz]
+    check: "secret_key_rate_bps <= repetition_rate_hz"
+    note: "at most one secret bit per transmitted pulse"
+    source: "counting"
+  visibility_bound:
+    inputs: [visibility_percent]
+    check: "visibility_percent <= 100.5"
+    note: "interference visibility cannot exceed 100 %"
+    source: "definition"
+quantities:
+  g2_zero:
+    describe: "second-order correlation at zero delay g(2)(0)"
+    patterns: ["g\\s*\\(?\\s*2\\s*\\)?\\s*\\(\\s*0\\s*\\)\\s*(?:=|of|value of)?\\s*(?P<v>NUM)"]
+  fidelity:
+    describe: "a fidelity value as a fraction (not percent)"
+    patterns: ["fidelity (?:of|=)\\s*(?P<v>0?\\.\\d+|1\\.0+)\\b"]
+  qber_percent:
+    describe: "quantum bit error rate in percent"
+    patterns: ["QBER[^.%]{0,30}?(?P<v>\\d+(?:\\.\\d+)?)\\s*%"]
+  secret_key_rate_bps:
+    describe: "secret key rate in bit/s"
+    patterns: ["(?:secret )?key rate[^.]{0,40}?(?P<v>NUM)\\s*(?P<u>bps|bit/s|kbps|kbit/s|Mbps|Mbit/s)"]
+    units: {bps: 1.0, "bit/s": 1.0, kbps: 1.0e3, "kbit/s": 1.0e3, Mbps: 1.0e6, "Mbit/s": 1.0e6}
+  repetition_rate_hz:
+    describe: "source / clock repetition rate in Hz"
+    patterns: ["(?:repetition|clock) (?:rate|frequency)[^.]{0,30}?(?P<v>NUM)\\s*(?P<u>GHz|MHz|kHz|Hz)"]
+    units: {GHz: 1.0e9, MHz: 1.0e6, kHz: 1.0e3, Hz: 1.0}
+  visibility_percent:
+    describe: "interference visibility in percent"
+    patterns: ["visibility[^.%]{0,30}?(?P<v>\\d+(?:\\.\\d+)?)\\s*%"]
