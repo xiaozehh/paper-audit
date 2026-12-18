@@ -95,12 +95,14 @@ def bench_regression(root: str | None) -> None:
     if not rows:
         raise click.ClickException("no cases found (set PAPERAUDIT_PRIVATE_FIXTURES)")
     for r in rows:
-        mark = "later" if r["ok"] is None else "ok" if r["ok"] else "FAIL"
+        needs = [str(n) for n in r.get("needs") or []]  # type: ignore[attr-defined]
+        mark = (("needs " + "+".join(needs)) if needs else "later") if r["ok"] is None \
+            else "ok" if r["ok"] else "FAIL"
         click.echo(f"{mark:<5} {r['case']:<12} {r['kind']:<8} {r['id']:<14} {r['detector']} "
                    f"@ {r['locator']} ({r['milestone']})")
     scored = [r for r in rows if r["ok"] is not None]
     click.echo(f"{sum(bool(r['ok']) for r in scored)} / {len(scored)} scored expectations met; "
-               f"{len(rows) - len(scored)} for later milestones")
+               f"{len(rows) - len(scored)} not scored (later milestone, or needs a set run / LLM)")
 
 
 @bench.command("inject")

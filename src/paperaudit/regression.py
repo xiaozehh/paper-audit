@@ -41,6 +41,8 @@ class Expectation(BaseModel):
     category: str | None = None
     intent_tags: list[str] = Field(default_factory=list)
     requires_milestone: str = Field("M-b", description="first milestone able to reproduce it")
+    needs: list[str] = Field(default_factory=list,
+                             description="inputs a single-PDF run lacks: corpus | llm")
     note: str = ""
 
     @model_validator(mode="after")
@@ -89,6 +91,15 @@ def load_cases(root: Path | None = None) -> list[tuple[Path, ExpectedCase]]:
 CURRENT_MILESTONE = "M-c"
 
 
+def _implied_needs(detector: str) -> list[str]:
+    """Cross-paper fingerprints need a set run; proposer/refuter findings need the LLM layer."""
+    if detector.startswith("fingerprint"):
+        return ["corpus"]
+    if detector.startswith(("proposer", "review.proposer", "refuter")):
+        return ["llm"]
+    return []
+
+
 def evaluate(root: Path | None = None, out: Path | None = None,
              milestone: str = CURRENT_MILESTONE) -> list[dict[str, object]]:
     """Run the pipeline on every private case and score its expectations.
@@ -102,6 +113,7 @@ def evaluate(root: Path | None = None, out: Path | None = None,
     from .pipeline import run_pdf
 
     reached = MILESTONES[:MILESTONES.index(milestone) + 1]
+    have: set[str] = set()  # single-PDF runs without an LLM: no corpus, no llm
     rows: list[dict[str, object]] = []
     for case_dir, case in load_cases(root):
         work = out or Path(tempfile.mkdtemp(prefix="pa-regression-"))
@@ -119,9 +131,10 @@ def evaluate(root: Path | None = None, out: Path | None = None,
         for kind, items in (("positive", case.expect_positive),
                             ("negative", case.expect_negative)):
             for e in items:
-                scored = e.requires_milestone in reached and e.doc in results
+                needs = [n for n in (e.needs or _implied_needs(e.detector)) if n not in have]
+                scored = e.requires_milestone in reached and e.doc in results and not needs
                 ok = (fired(e) if kind == "positive" else not fired(e)) if scored else None
-                rows.append({"case": case.case_id, "id": e.id, "kind": kind,
+                rows.append({"case": case.case_id, "id": e.id, "kind": kind, "needs": needs,
                              "detector": e.detector, "locator": e.locator,
                              "milestone": e.requires_milestone, "ok": ok})
     return rows
