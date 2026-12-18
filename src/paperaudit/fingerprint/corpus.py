@@ -123,9 +123,41 @@ def _finding(a: Paper, b: Paper, observed: str, anchors: list[Anchor],
     )
 
 
+def _images(p: Paper) -> list[tuple[str, int | None, str | None, int | None]]:
+    """Experimental-looking images of a paper from its ledger: (id, page, sha, phash)."""
+    import sqlite3
+
+    led = p.res.out_dir / "ledger.sqlite"
+    if not led.exists():
+        return []
+    with sqlite3.connect(led) as c:
+        rows = c.execute("SELECT id, page, sha256_pixels, phash, role FROM images").fetchall()
+    return [(r[0], r[1], r[2], int(r[3], 16) if r[3] else None) for r in rows
+            if (r[4] or "") not in ("chart_like", "logo", "decorative")]
+
+
+def compare_images(a: Paper, b: Paper, max_bits: int = 6) -> list[Finding]:
+    """FP-04: the same experimental image in two papers (pixel-identical or pHash ≤ 6 bits).
+    Only within a chosen paper set — bulk image search across unrelated papers did not pay."""
+    out = []
+    for ia, pa, sa, ha in _images(a):
+        for ib, pb, sb, hb in _images(b):
+            exact = bool(sa and sa == sb)
+            near = ha is not None and hb is not None and (ha ^ hb).bit_count() <= max_bits
+            if exact or near:
+                out.append(_finding(
+                    a, b, f"{a.name} image {ia.split(':')[-1]} = {b.name} image "
+                    f"{ib.split(':')[-1]} ({'identical pixels' if exact else 'perceptual hash'})",
+                    [Anchor(doc_id=a.doc_id, page=pa, locator=f"image {ia}", verbatim=""),
+                     Anchor(doc_id=b.doc_id, page=pb, locator=f"image {ib}", verbatim="")],
+                    None, "image"))
+    return out
+
+
 def compare(papers: list[Paper]) -> list[Finding]:
     out: list[Finding] = []
     for a, b in combinations(papers, 2):
+        out += compare_images(a, b)
         matched_raws: set[str] = set()
         rows_b = defaultdict(list)
         for vec, tid, key, page in b.rows:
