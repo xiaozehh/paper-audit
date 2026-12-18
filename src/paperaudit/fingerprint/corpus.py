@@ -123,17 +123,44 @@ def _finding(a: Paper, b: Paper, observed: str, anchors: list[Anchor],
     )
 
 
+MIN_IMAGE_AREA = 4000.0      # pt² (about 63 × 63 pt): smaller images are icons and marks
+HEADER_BAND = 130.0          # pt from the top of page 1: journal logo and banner
+
+
 def _images(p: Paper) -> list[tuple[str, int | None, str | None, int | None]]:
-    """Experimental-looking images of a paper from its ledger: (id, page, sha, phash)."""
+    """Experimental-looking images of a paper from its ledger: (id, page, sha, phash).
+
+    Dropped as page furniture: chart-like/logo/decorative roles, tiny images, images in the
+    first-page header band, and images repeated on two or more pages of the same paper."""
+    import json as _json
     import sqlite3
 
     led = p.res.out_dir / "ledger.sqlite"
     if not led.exists():
         return []
     with sqlite3.connect(led) as c:
-        rows = c.execute("SELECT id, page, sha256_pixels, phash, role FROM images").fetchall()
-    return [(r[0], r[1], r[2], int(r[3], 16) if r[3] else None) for r in rows
-            if (r[4] or "") not in ("chart_like", "logo", "decorative")]
+        rows = c.execute("SELECT id, page, sha256_pixels, phash, role, bbox_json FROM images"
+                         ).fetchall()
+    pages_of: dict[str, set[int]] = defaultdict(set)
+    for r in rows:
+        if r[2]:
+            pages_of[r[2]].add(r[1] or 0)
+    out = []
+    for iid, page, sha, ph, role, bbox_json in rows:
+        if (role or "") in ("chart_like", "logo", "decorative"):
+            continue
+        try:
+            x0, y0, x1, y1 = (float(v) for v in _json.loads(bbox_json or "[]"))
+        except (TypeError, ValueError):
+            x0 = y0 = x1 = y1 = 0.0
+        if (x1 - x0) * (y1 - y0) < MIN_IMAGE_AREA:
+            continue
+        if page == 1 and y1 <= HEADER_BAND:
+            continue
+        if sha and len(pages_of[sha]) >= 2:
+            continue
+        out.append((iid, page, sha, int(ph, 16) if ph else None))
+    return out
 
 
 def compare_images(a: Paper, b: Paper, max_bits: int = 6) -> list[Finding]:
@@ -151,13 +178,22 @@ def compare_images(a: Paper, b: Paper, max_bits: int = 6) -> list[Finding]:
                     [Anchor(doc_id=a.doc_id, page=pa, locator=f"image {ia}", verbatim=""),
                      Anchor(doc_id=b.doc_id, page=pb, locator=f"image {ib}", verbatim="")],
                     None, "image"))
+                out[-1].extra.update({"sha_a": sa, "sha_b": sb})
     return out
 
 
 def compare(papers: list[Paper]) -> list[Finding]:
     out: list[Finding] = []
+    # an image found in three or more papers of a set is publisher artwork, not data
+    seen_in: dict[str, set[str]] = defaultdict(set)
+    for p in papers:
+        for _, _, sha, _ in _images(p):
+            if sha:
+                seen_in[sha].add(p.name)
+    common = {sha for sha, names in seen_in.items() if len(names) >= 3}
     for a, b in combinations(papers, 2):
-        out += compare_images(a, b)
+        out += [f for f in compare_images(a, b)
+                if not ({f.extra.get("sha_a"), f.extra.get("sha_b")} & common)]
         matched_raws: set[str] = set()
         rows_b = defaultdict(list)
         for vec, tid, key, page in b.rows:
@@ -252,6 +288,17 @@ def control_section(case: Path, papers: list[Paper], deep: list[Paper]) -> list[
     return L
 
 
+def coverage(papers: list[Paper]) -> list[dict[str, Any]]:
+    """What each paper contributed to the comparison (FP coverage, reported with every set run)."""
+    out = []
+    for p in papers:
+        curves = [c for fc in p.res.figures for c in fc.curves
+                  if getattr(c, "points", None) and getattr(c, "status", "ok") != "uncalibrated"]
+        out.append({"paper": p.name, "rows": len(p.rows), "numbers": len(p.numbers),
+                    "curves": len(curves), "images": len(_images(p))})
+    return out
+
+
 def run_set(pdfs: list[Path], out: Path, seed: Path | None = None,
             deep_all: bool = False) -> dict[str, Any]:
     """Compare a paper set; deep-audit only where a trigger fires.
@@ -273,9 +320,18 @@ def run_set(pdfs: list[Path], out: Path, seed: Path | None = None,
     (out / "findings.json").write_text(
         json.dumps([f.model_dump(mode="json") for f in findings], indent=1), "utf-8")
     detectors = sorted({d for c in table.values() for d in c})
+    cov = coverage(papers)
     L = ["# Paper set: cross-document comparison", "",
          (f"{len(papers)} papers. Matches are candidates; reuse disclosed by citation and "
-          "consistent labels is legitimate."), "", "## Cross-paper matches", ""]
+          "consistent labels is legitimate."), "", "## What was compared", "",
+         (f"{len(papers) * (len(papers) - 1) // 2} paper pairs. A paper with nothing in a "
+          "column could not be compared on that kind of evidence (no match there means "
+          "*not tested*)."),
+         "", "| paper | table rows | rare numbers | calibrated curves | images |",
+         "|---|---|---|---|---|"]
+    L += [f"| {c['paper']} | {c['rows']} | {c['numbers']} | {c['curves']} | {c['images']} |"
+          for c in cov]
+    L += ["", "## Cross-paper matches", ""]
     if not findings:
         L.append("None at the tested scope (table rows, rare numbers, calibrated curves).")
     for f in findings:
@@ -301,6 +357,7 @@ def run_set(pdfs: list[Path], out: Path, seed: Path | None = None,
     L += ["", "Per-paper reports: " + ", ".join(f"`papers/{p.name}/report/REPORT.md`"
                                                for p in papers), ""]
     (out / "CORPUS.md").write_text("\n".join(L), "utf-8")
-    return {"papers": [p.name for p in papers], "deep": [papers[i].name for i in deep],
+    return {"papers": [p.name for p in papers], "coverage": cov,
+            "deep": [papers[i].name for i in deep],
             "fingerprint_only": skipped, "matches": len(findings),
             "recurring": recurring, "report": str(out / "CORPUS.md")}
