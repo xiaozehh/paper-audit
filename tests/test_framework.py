@@ -10,10 +10,10 @@ from paperaudit.ledger import open_ledger
 from paperaudit.models import Anchor, IntentTag, LedgerValue, PQuestions, ReuseClass, Status
 
 
-def _value(raw, metric, own=None, status="ok"):
+def _value(raw, metric, own=None, status="ok", unit=None):
     from paperaudit.extract.numparse import parse_number
     return LedgerValue(value_id=raw, doc_id="doc", raw=raw, parsed=parse_number(raw).value,
-                       metric=metric, is_own_method=own, extraction_status=status,
+                       metric=metric, unit=unit, is_own_method=own, extraction_status=status,
                        anchor=Anchor(doc_id="doc", page=1, locator="Table 1", verbatim=raw))
 
 
@@ -53,6 +53,33 @@ def test_metric_domain_skips_uncertain_extraction():
                           values=[_value("-105.2", "BD-rate", status="extraction_uncertain")])
     run = execute(_metric_domain(), ctx)
     assert run.n_tested == 0
+
+
+@pytest.mark.parametrize("raw, metric, unit", [
+    ("0.82", "accuracy", "ratio"),
+    ("82", "SSIM", "%"),
+    ("82%", "accuracy", "%"),
+])
+def test_metric_domain_normalizes_explicit_percentage_units(raw, metric, unit):
+    run = execute(_metric_domain(), DetectorContext(
+        doc_id="doc", available=CAPS, values=[_value(raw, metric, unit=unit)]))
+    assert run.n_candidates == 0
+
+
+def test_metric_domain_missing_unit_downgrades_scale_dependent_violation():
+    run = execute(_metric_domain(), DetectorContext(
+        doc_id="doc", available=CAPS, values=[_value("1.5", "accuracy")]))
+    assert run.n_candidates == 1
+    finding = run.findings[0]
+    assert finding.severity.value == "minor"
+    assert "proportion or percentage" in finding.missing[0]
+
+
+def test_metric_domain_missing_unit_still_flags_both_impossible_scales():
+    run = execute(_metric_domain(), DetectorContext(
+        doc_id="doc", available=CAPS, values=[_value("101", "accuracy")]))
+    assert run.n_candidates == 1
+    assert run.findings[0].severity.value == "major"
 
 
 def test_missing_prerequisite_is_not_run_not_pass():
