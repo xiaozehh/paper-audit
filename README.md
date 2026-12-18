@@ -84,6 +84,8 @@ optics, video coding, optimisation/ML papers). The papers are not named here. ä¸
   Benchmarks built from the developer's own injected errors, or expectations copied from the
   tool's own output, are circular and are not evidence of recall.
 
+See the **[user guide](docs/user_guide.md)** for installation, both run modes (including Claude Code / Codex), review and ethics.
+
 ## Run modes
 
 | Mode | LLM | Notes |
