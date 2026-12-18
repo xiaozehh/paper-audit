@@ -204,9 +204,9 @@ tasks:
     milestone: M-a
     size: M
     labels: [acquire]
-    status: todo
+    status: partial
     deps: [ACQ-01, EXT-01]
-    desc: "建立 预印本 ↔ 正式版 ↔ SI ↔ 勘误 关系；核对 PDF 首页标题/DOI 与元数据，不一致则报警。"
+    desc: "建立 预印本 ↔ 正式版 ↔ SI ↔ 勘误 关系；核对 PDF 首页标题/DOI 与元数据，不一致则报警。 已完成 v1：case run 用首页 DOI 或标题词核对主 PDF 身份，结果写入 state.json，失败记入报告；Crossref relation（预印本/正式版等）解析到 Work.relations。待做：自动取预印本并 diff。"
     accept:
       - "错配的 PDF 被识别并拒绝入账"
 
@@ -339,9 +339,9 @@ tasks:
     milestone: M-a
     size: S
     labels: [extract]
-    status: todo
+    status: partial
     deps: [EXT-04]
-    desc: "给定单元格或曲线点，用独立路径重新抽取并返回一致/不一致。"
+    desc: "给定单元格或曲线点，用独立路径重新抽取并返回一致/不一致。 已完成 v1（extract/verify + paperaudit verify）：按锚点 bbox 以 600 dpi 渲染并 OCR，独立于文字层；只有 OCR 置信度 ≥80 时才判 disagree，其余记 unreadable。0011 上 12 格：5 agree、7 unreadable、0 误判。小字号表格 OCR 弱，视觉模型第二路径见 EXT-04。"
     accept:
       - "review 模块可调用"
 
@@ -372,9 +372,9 @@ tasks:
     milestone: M-a
     size: S
     labels: [ledger, extract]
-    status: todo
+    status: done
     deps: [LED-01, EXT-03, EXT-07, EXT-08]
-    desc: "抽取输出写入账本，记录 extraction_method 与 status。"
+    desc: "抽取输出写入账本，记录 extraction_method 与 status。 已完成：数值、曲线（标明 vector/raster 来源）、图片（像素哈希、pHash、角色）、图注身份写入账本；ledger 提供 values_in / curves_of / find_raw 查询。"
     accept:
       - "一篇论文入账后可按表格/行列查询"
 
@@ -1004,9 +1004,9 @@ tasks:
     milestone: M-e
     size: S
     labels: [detector]
-    status: todo
+    status: done
     deps: [ACQ-05, LED-02]
-    desc: "预印本与正式版的数字、表格、图片差异；用于检验具体假设。"
+    desc: "预印本与正式版的数字、表格、图片差异；用于检验具体假设。 已完成：paperaudit diff A B 列出只在一个版本中出现的数字（≥3 位）及上下文。"
     accept:
       - "合成的改数被检出"
 
@@ -1160,9 +1160,9 @@ tasks:
     milestone: M-f
     size: S
     labels: [eval]
-    status: todo
+    status: partial
     deps: [ORC-02]
-    desc: "从审计日志统计每个 detector 的耗时、候选数、人工确认率，用于调整 T0/T1/T2 分层。"
+    desc: "从审计日志统计每个 detector 的耗时、候选数、人工确认率，用于调整 T0/T1/T2 分层。 已完成 v1（paperaudit costs）：从 audit_run.jsonl 与 review 决定统计每个检测器的运行数、未运行数、耗时、候选数、确认/误报及确认率。"
     accept:
       - "自动生成统计表"
 

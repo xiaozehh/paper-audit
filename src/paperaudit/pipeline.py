@@ -41,7 +41,7 @@ from .extract.layout import analyze_document
 from .extract.pdf import PdfDocument, bbox_to_pixels
 from .extract.table_values import all_table_values
 from .extract.tables import Table, extract_tables
-from .ledger import open_ledger
+from .ledger import insert_identities, insert_images, open_ledger
 from .llm.tasks import Resolver
 from .models import DetectorRun, Finding, LedgerValue, Severity, Status
 from .review import adjudicate
@@ -170,6 +170,7 @@ def run_pdf(pdf: str | Path, out_dir: str | Path, doc_id: str | None = None,
         if u.quantities and u.quantities.items:
             _merge_quantities(Path(out_dir), u.quantities.items)
         images: list[Any] = []
+        id_facts: list[tuple[str, dict[str, list[str]], str]] = []
         image_notes: list[str] = []
         if detectors:
             from .extract.images import extract_images
@@ -203,6 +204,11 @@ def run_pdf(pdf: str | Path, out_dir: str | Path, doc_id: str | None = None,
             findings += hidden_instructions(doc_id, text)
             findings += fractions.apply(doc_id, text)
             _place_text_anchors(findings, layout)
+            # LED-02: images and caption identities join the ledger
+            id_facts += [(identity._key(loc),
+                         {k: sorted(v) for k, v in identity.facts(loc.caption or "").items()},
+                         loc.caption or "")
+                        for loc in located if loc.kind in ("figure", "table")]
         assign_ids(findings)
         refuter_pending = 0
         if refuter is not None:
@@ -224,7 +230,7 @@ def run_pdf(pdf: str | Path, out_dir: str | Path, doc_id: str | None = None,
                            refuter_ran=refuter is not None)
 
         _write_ledger(out / "ledger.sqlite", doc_id, doc.sha256, pdf, tables, values,
-                      curve_list)
+                      curve_list, images=images, identities=id_facts)
         (out / "tables.json").write_text(
             json.dumps([asdict(t) for t in tables], default=_json_default, indent=1), "utf-8")
         (out / "curves.json").write_text(
@@ -282,7 +288,9 @@ def _link_claims(findings: list[Finding], u: Understanding) -> None:
 # ───────────────────────────── ledger ─────────────────────────────
 
 def _write_ledger(path: Path, doc_id: str, sha: str, pdf: Path, tables: list[Table],
-                  values: list[LedgerValue], curves: list[Any] | None = None) -> None:
+                  values: list[LedgerValue], curves: list[Any] | None = None,
+                  images: list[Any] | None = None,
+                  identities: list[tuple[str, dict[str, list[str]], str]] | None = None) -> None:
     if path.exists():
         path.unlink()
     conn = open_ledger(path)
@@ -307,8 +315,11 @@ def _write_ledger(path: Path, doc_id: str, sha: str, pdf: Path, tables: list[Tab
             "INSERT INTO curves (id, doc_id, figure, panel, label, x_scale, y_scale, points_json, "
             "source, px_resolution_json, status) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
             [(f"{doc_id}:{c.id}", doc_id, c.figure, str(c.panel), c.kind, c.x_scale, c.y_scale,
-              json.dumps(c.points if c.points is not None else c.pts_pdf), "vector",
+              json.dumps(c.points if c.points is not None else c.pts_pdf),
+              str((c.style or {}).get("source", "vector")),
               json.dumps({"x": c.x_res, "y": c.y_res}), c.status) for c in curves or []])
+        insert_images(conn, doc_id, images or [])
+        insert_identities(conn, doc_id, identities or [])
         conn.commit()
     except sqlite3.Error:
         conn.rollback()

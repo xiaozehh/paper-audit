@@ -136,6 +136,13 @@ def run_case(case_dir: str | Path, provider: Any = None) -> dict[str, Any]:
     http = HttpClient(d / "logs" / "http") if os.environ.get("PAPERAUDIT_MAILTO") else None
     fetches: list[tuple[Any, str, Fetch]] = []
 
+    # ── ACQ-05: is the main PDF the paper the case names? ──
+    from .acquire.versions import check_identity
+
+    ident = check_identity(main, meta.get("doi"), meta.get("title"))
+    if not ident.ok:
+        res.layout_notes.append(f"identity check failed: {ident.reason}")
+
     # ── publication status of the main paper (retraction, correction, concern) ──
     status_note = "not run: set doi: in case.yaml and PAPERAUDIT_MAILTO"
     seed_v = str(meta.get("seed") or "")
@@ -183,6 +190,7 @@ def run_case(case_dir: str | Path, provider: Any = None) -> dict[str, Any]:
                        "pending_tasks": res.understanding.pending}],
         "supplementary": si_state,
         "publication_status": status_note,
+        "identity_check": {"ok": ident.ok, "reason": ident.reason},
         "pending_tasks": [t["id"] for t in pending],
         "provenance": {"reference_style": refs.style, "cited_baselines": len(cites),
                        "references_wanted": wanted_nums,
