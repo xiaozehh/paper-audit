@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen_tasks_md.py` 从 `docs/tasks.yaml` 生成，请勿手改。
 > 修改任务请编辑 `docs/tasks.yaml`，然后重新生成。
 
-共 103 项：✅ 已完成 25 · 🟡 部分完成 72 · ⬜ 未开始 6
+共 103 项：✅ 已完成 25 · 🟡 部分完成 77 · ⬜ 未开始 1
 
 规模：S ≤ 1 天 · M 2–4 天 · L ≥ 1 周
 
@@ -148,7 +148,7 @@ pre-commit（ruff、mypy、TASKS.md 同步检查）；CI 中运行 ruff 与 mypy
 | ✅ | [ACQ-01](#acq-01) | 元数据客户端：Crossref 与 OpenAlex | M | — | acquire |
 | 🟡 | [ACQ-02](#acq-02) | 开放获取全文解析链 | M | ACQ-01 | acquire |
 | 🟡 | [ACQ-03](#acq-03) | 出版状态：更正、撤稿、关注声明 | S | ACQ-01 | acquire |
-| ⬜ | [ACQ-04](#acq-04) | PubPeer 查询（先调研接口与条款） | S | — | acquire, ethics |
+| 🟡 | [ACQ-04](#acq-04) | PubPeer 查询（先调研接口与条款） | S | — | acquire, ethics |
 | 🟡 | [ACQ-05](#acq-05) | 版本关系与身份校验 | M | ACQ-01, EXT-01 | acquire |
 | ✅ | [ACQ-06](#acq-06) | needs.md 生成与 inbox 匹配 | S | ACQ-02, ACQ-05 | acquire, ui |
 | 🟡 | [ACQ-07](#acq-07) | DOI 校验器 | S | ACQ-01 | acquire, ethics, good-first-issue |
@@ -204,9 +204,9 @@ Crossref 的 update-to/updated-by 关系与 Retraction Watch 数据；输出到 
 
 ### ACQ-04
 
-**PubPeer 查询（先调研接口与条款）** （⬜ todo · 规模 S）
+**PubPeer 查询（先调研接口与条款）** （🟡 partial · 规模 S）
 
-调研 PubPeer 的公开接口和使用条款；可行则按 DOI 查询评论数量与链接，不抓取评论全文。
+调研 PubPeer 的公开接口和使用条款；可行则按 DOI 查询评论数量与链接，不抓取评论全文。 调研结论：PubPeer 没有公开文档化的 API，接口需申请 key；网站可按 DOI/PMID/arXiv 搜索。实现：needs.md 为每个 DOI 列出 PubPeer 搜索链接；paperaudit pubpeer 只人工记录评论数和链接，不抓取评论全文，也不猜测接口。拿到 key 和官方文档后再接 keyed 适配器。
 
 验收标准：
 
@@ -1177,7 +1177,7 @@ FastAPI + 轻量前端：案例概览、needs、作者确认、候选勾选、fi
 | 🟡 | [T1-01](#t1-01) | 位图曲线数字化 | L | EXT-06 | detector, extract |
 | 🟡 | [T1-02](#t1-02) | 时间序列叠加 | M | EXT-07, T1-01 | detector |
 | 🟡 | [T1-03](#t1-03) | 局部图片匹配 | L | FP-04 | detector |
-| ⬜ | [T1-04](#t1-04) | 代码仓库静态审查 | L | — | detector |
+| 🟡 | [T1-04](#t1-04) | 代码仓库静态审查 | L | — | detector |
 | ✅ | [T1-05](#t1-05) | 版本差异比对 | S | ACQ-05, LED-02 | detector |
 | 🟡 | [T2-01](#t2-01) | 外部独立数据物理对照框架 | L | T1-01 | detector |
 | 🟡 | [T2-02](#t2-02) | 重新拟合与敏感性分析 | M | T1-01 | detector |
@@ -1221,9 +1221,9 @@ SIFT/ORB + RANSAC，仅在同设备/同主题小组内；子图拆分；排除�
 
 ### T1-04
 
-**代码仓库静态审查** （⬜ todo · 规模 L）
+**代码仓库静态审查** （🟡 partial · 规模 L）
 
-固定 commit；追踪数据划分、fit/transform、checkpoint 与阈值选择是否用到测试集；仓库不可访问记为 reproducibility。
+固定 commit；追踪数据划分、fit/transform、checkpoint 与阈值选择是否用到测试集；仓库不可访问记为 reproducibility。 已完成 v1（analysis/repo.py，CLI paperaudit repo）：记录 commit（git rev-parse HEAD）；用 AST 读 .py 和 notebook 代码，查测试集泄漏（在 test 上 fit/fit_transform、切分前在全量数据上 fit、eval_set/validation_data 用 test、阈值由 test 数据算出）；查画图/输出代码里抄写的论文数值（≥3 位有效数字且至少 3 个）；查画图代码里不设种子的随机数；仓库不可访问时记为 reproducibility。待做：交叉验证循环内的泄漏、R/MATLAB。
 
 验收标准：
 
@@ -1284,11 +1284,11 @@ SIFT/ORB + RANSAC，仅在同设备/同主题小组内；子图拆分；排除�
 | | ID | 任务 | 规模 | 依赖 | 标签 |
 |---|---|---|---|---|---|
 | 🟡 | [EVA-01](#eva-01) | 合成错误注入生成器 | L | LED-02 | eval |
-| ⬜ | [EVA-02](#eva-02) | 公开勘误/撤稿测试集 | M | ACQ-03 | eval, ethics |
+| 🟡 | [EVA-02](#eva-02) | 公开勘误/撤稿测试集 | M | ACQ-03 | eval, ethics |
 | 🟡 | [EVA-03](#eva-03) | 私有回归集 | M | INF-07 | eval, ethics |
-| ⬜ | [EVA-04](#eva-04) | 独立测试集评估 | L | ORC-03, EVA-01, EVA-02 | eval |
+| 🟡 | [EVA-04](#eva-04) | 独立测试集评估 | L | ORC-03, EVA-01, EVA-02 | eval |
 | 🟡 | [EVA-05](#eva-05) | 检测器成本与收益统计 | S | ORC-02 | eval |
-| ⬜ | [DOC-01](#doc-01) | 英文文档与用户指南 | M | ORC-03 | docs |
+| 🟡 | [DOC-01](#doc-01) | 英文文档与用户指南 | M | ORC-03 | docs |
 | ✅ | [DOC-02](#doc-02) | 检测器目录自动生成 | S | DET-01 | docs, good-first-issue |
 | ⬜ | [REL-01](#rel-01) | 发布 v0.1.0 | S | EVA-04, DOC-01, INF-08 | infra |
 
@@ -1306,9 +1306,9 @@ SIFT/ORB + RANSAC，仅在同设备/同主题小组内；子图拆分；排除�
 
 ### EVA-02
 
-**公开勘误/撤稿测试集** （⬜ todo · 规模 M）
+**公开勘误/撤稿测试集** （🟡 partial · 规模 M）
 
-选取原因明确、已公开更正或撤稿的论文，列明许可与更正原文；只用于评估。
+选取原因明确、已公开更正或撤稿的论文，列明许可与更正原文；只用于评估。 已完成 v1（eval/public_set.py，CLI evalset public）：从 Crossref 按 update-type 拉取更正/撤稿通知，只保留目标论文带 CC 许可的条目，记录通知 DOI、原文 DOI、许可 URL、通知标题；reason/items 由人读通知后填写；score 统计被更正的条目里有多少被 finding 的锚点覆盖。DOI 全部来自抓取，不手写。待做：实际建一批（需联网和 PAPERAUDIT_MAILTO）。
 
 验收标准：
 
@@ -1330,9 +1330,9 @@ SIFT/ORB + RANSAC，仅在同设备/同主题小组内；子图拆分；排除�
 
 ### EVA-04
 
-**独立测试集评估** （⬜ todo · 规模 L）
+**独立测试集评估** （🟡 partial · 规模 L）
 
-未参与规则设计的论文；指标：抽取准确率、候选人工确认率、已知阴性误报率、每篇耗时与费用；不报告'造假检出率'。
+未参与规则设计的论文；指标：抽取准确率、候选人工确认率、已知阴性误报率、每篇耗时与费用；不报告'造假检出率'。 已完成 v1（eval/independent.py，CLI evalset blind/score）：盲化复制，key 单独存放；指标为已知阴性论文的误报（≥minor）、候选人工确认率、每篇检测耗时；明确不报告造假检出率。抽取准确率沿用 bench。待做：凑一批未参与规则设计的论文实际跑一遍。
 
 验收标准：
 
@@ -1354,9 +1354,9 @@ SIFT/ORB + RANSAC，仅在同设备/同主题小组内；子图拆分；排除�
 
 ### DOC-01
 
-**英文文档与用户指南** （⬜ todo · 规模 M）
+**英文文档与用户指南** （🟡 partial · 规模 M）
 
-design.md 英文版；快速上手；两种运行模式指南（含在 Claude Code / Codex 中使用的步骤）；伦理须知。
+design.md 英文版；快速上手；两种运行模式指南（含在 Claude Code / Codex 中使用的步骤）；伦理须知。 已完成 v1：docs/user_guide.md（英文）：安装、单篇快速上手、两种运行模式（含 Claude Code/Codex 的提示词）、案例流程、PubPeer 人工记录、如何读 finding、伦理与局限、评估、架构简图；README 已链接。design.md 全文英译未做，用指南末尾的架构摘要代替。
 
 验收标准：
 

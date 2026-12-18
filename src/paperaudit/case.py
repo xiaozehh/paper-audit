@@ -188,6 +188,11 @@ def run_case(case_dir: str | Path, provider: Any = None) -> dict[str, Any]:
         res.findings.extend(pf)
         save_findings(res)
     write_needs(d / "needs.md", fetches)
+    from .acquire.pubpeer import needs_section
+    pp_dois = [str(doi)] if doi else []
+    pp_dois += [e.doi for e, _, _ in fetches if getattr(e, "doi", None)]
+    with (d / "needs.md").open("a", encoding="utf-8") as fh:
+        fh.write(needs_section(pp_dois))
 
     pending = store.pending()
     state = {

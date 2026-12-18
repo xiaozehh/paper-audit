@@ -527,6 +527,90 @@ def external_cmd(run_dir: str, curve_id: str, reference_yaml: str, tol: float) -
                    f"{r['verdict']}")
 
 
+@main.command("pubpeer")
+@click.argument("case_dir", type=click.Path(exists=True, file_okay=False))
+@click.argument("doi")
+@click.option("--comments", type=int, required=True, help="number of comments you saw")
+@click.option("--url", default=None, help="thread URL")
+def pubpeer_cmd(case_dir: str, doi: str, comments: int, url: str | None) -> None:
+    """Record a PubPeer thread you checked by hand (count and link only)."""
+    from .acquire.pubpeer import record
+
+    click.echo(record(case_dir, doi, comments, url))
+
+
+@main.command("repo")
+@click.argument("run_dir", type=click.Path(exists=True, file_okay=False))
+@click.argument("checkout", required=False)
+@click.option("--url", default=None, help="repository URL named in the paper")
+def repo_cmd(run_dir: str, checkout: str | None, url: str | None) -> None:
+    """Static audit of the paper's code: test-set leakage, hard-coded results, seeds.
+    Without CHECKOUT, records that the repository could not be accessed."""
+    import json
+    import sqlite3
+    from pathlib import Path
+
+    from .analysis.repo import audit_repo
+
+    led = Path(run_dir) / "ledger.sqlite"
+    raws: list[str] = []
+    if led.exists():
+        raws = [r[0] for r in sqlite3.connect(led).execute('SELECT DISTINCT raw FROM "values"')]
+    found, cov = audit_repo(checkout, Path(run_dir).name, raws, url)
+    out = Path(run_dir) / "repo_findings.json"
+    out.write_text(json.dumps({"coverage": cov, "findings": [f.model_dump(mode="json")
+                                                             for f in found]}, indent=1), "utf-8")
+    click.echo(f"{len(found)} findings, coverage {cov} → {out}")
+
+
+@main.group("evalset")
+def evalset() -> None:
+    """Evaluation sets: public corrections/retractions (EVA-02), blind runs (EVA-04)."""
+
+
+@evalset.command("public")
+@click.argument("out_yaml")
+@click.option("--type", "update_type", default="correction", show_default=True)
+@click.option("--rows", default=50, show_default=True)
+@click.option("--query", default=None)
+def evalset_public(out_yaml: str, update_type: str, rows: int, query: str | None) -> None:
+    """Fetch openly licensed works with a public notice from Crossref (needs PAPERAUDIT_MAILTO).
+    Fill in `reason` and `items` from each notice before scoring."""
+    import os
+    from pathlib import Path
+
+    from .acquire.http import HttpClient
+    from .eval.public_set import build, save
+
+    http = HttpClient(Path(out_yaml).parent / ".http", mailto=os.environ.get("PAPERAUDIT_MAILTO"))
+    entries = build(http, update_type, rows, query)
+    save(entries, out_yaml)
+    click.echo(f"{len(entries)} entries → {out_yaml}")
+
+
+@evalset.command("blind")
+@click.argument("manifest", type=click.Path(exists=True, dir_okay=False))
+@click.argument("out_dir")
+@click.option("--salt", required=True)
+def evalset_blind(manifest: str, out_dir: str, salt: str) -> None:
+    """Copy papers under opaque ids; the key goes to a separate file."""
+    from .eval.independent import blind
+
+    click.echo(blind(manifest, out_dir, salt))
+
+
+@evalset.command("score")
+@click.argument("runs_dir", type=click.Path(exists=True, file_okay=False))
+@click.argument("key", type=click.Path(exists=True, dir_okay=False))
+def evalset_score(runs_dir: str, key: str) -> None:
+    """Known-negative false positives, confirm rate, time per paper. No fraud-detection rate."""
+    import json
+
+    from .eval.independent import evaluate
+
+    click.echo(json.dumps(evaluate(runs_dir, key), indent=1))
+
+
 @main.command("export")
 @click.argument("run_dirs", nargs=-1, required=True, type=click.Path(exists=True))
 @click.option("--out", "dest", required=True, type=click.Path(), help="zip file to write")
